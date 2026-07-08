@@ -1,2880 +1,1048 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Word Explorer - 单词复习小游戏</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            font-family: 'Segoe UI', 'Arial Rounded MT Bold', 'Helvetica Neue', sans-serif;
-        }
-        
-        :root {
-            --primary: #4A6FFF;
-            --primary-dark: #3A5FEF;
-            --secondary: #FF9F4A;
-            --secondary-dark: #EF8F3A;
-            --success: #4CAF50;
-            --error: #FF5252;
-            --warning: #FFC107;
-            --light: #F8F9FA;
-            --dark: #343A40;
-            --gray: #6C757D;
-            --light-gray: #E9ECEF;
-            --shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-            --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.15);
-            --border-radius: 16px;
-            --border-radius-sm: 8px;
-        }
-        
-        body {
-            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            padding: 20px;
-            color: var(--dark);
-        }
-        
-        .container {
-            width: 100%;
-            max-width: 800px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-        }
-        
-        /* 标题栏 */
-        .header {
-            text-align: center;
-            margin-bottom: 20px;
-            width: 100%;
-        }
-        
-        .game-title {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 12px;
-            color: var(--primary);
-            font-size: 2.2rem;
-            margin-bottom: 8px;
-        }
-        
-        .game-title i {
-            color: var(--secondary);
-        }
-        
-        .subtitle {
-            color: var(--gray);
-            font-size: 1.1rem;
-            margin-bottom: 20px;
-        }
-        
-        /* 主内容区域 */
-        .main-content {
-            width: 100%;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-        }
-        
-        /* 页面容器 - 用于切换不同界面 */
-        .page {
-            width: 100%;
-            background-color: white;
-            border-radius: var(--border-radius);
-            box-shadow: var(--shadow);
-            padding: 25px;
-            margin-bottom: 20px;
-            display: none;
-        }
-        
-        .page.active {
-            display: block;
-            animation: fadeIn 0.5s ease;
-        }
-        
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(10px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-        
-        /* 欢迎页面 */
-        .welcome-page h2 {
-            text-align: center;
-            margin-bottom: 20px;
-            color: var(--primary);
-        }
-        
-        .level-path {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 20px;
-            margin-bottom: 30px;
-        }
-        
-        .level-node {
-            display: flex;
-            align-items: center;
-            width: 100%;
-            position: relative;
-        }
-        
-        .level-node:not(:last-child)::after {
-            content: '';
-            position: absolute;
-            left: 35px;
-            top: 60px;
-            width: 4px;
-            height: 40px;
-            background-color: var(--light-gray);
-            z-index: 1;
-        }
-        
-        .level-node.unlocked:not(:last-child)::after {
-            background-color: var(--success);
-        }
-        
-        .level-icon {
-            width: 70px;
-            height: 70px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.8rem;
-            background-color: var(--light-gray);
-            color: var(--gray);
-            margin-right: 20px;
-            z-index: 2;
-            flex-shrink: 0;
-        }
-        
-        .level-node.unlocked .level-icon {
-            background-color: var(--primary);
-            color: white;
-            box-shadow: 0 4px 12px rgba(74, 111, 255, 0.3);
-        }
-        
-        .level-node.current .level-icon {
-            background-color: var(--secondary);
-            color: white;
-            animation: pulse 1.5s infinite;
-        }
-        
-        .level-node.completed .level-icon {
-            background-color: var(--success);
-            color: white;
-        }
-        
-        .level-node.completed .level-icon::after {
-            content: '✓';
-            position: absolute;
-            top: -5px;
-            right: -5px;
-            background-color: var(--success);
-            color: white;
-            width: 24px;
-            height: 24px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 0.9rem;
-            font-weight: bold;
-        }
-        
-        .level-info {
-            flex-grow: 1;
-        }
-        
-        .level-name {
-            font-size: 1.3rem;
-            font-weight: 600;
-            margin-bottom: 5px;
-        }
-        
-        .level-desc {
-            color: var(--gray);
-            font-size: 0.95rem;
-        }
-        
-        .treasure-chest {
-            text-align: center;
-            margin-top: 20px;
-            margin-bottom: 30px;
-        }
-        
-        .chest-icon {
-            font-size: 3.5rem;
-            color: var(--warning);
-            margin-bottom: 10px;
-            cursor: pointer;
-            transition: transform 0.3s;
-        }
-        
-        .chest-icon:hover, .chest-icon:active {
-            transform: scale(1.1);
-        }
-        
-        .chest-text {
-            color: var(--gray);
-            font-size: 0.9rem;
-        }
-        
-        /* 按钮样式 */
-        .button-group {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 15px;
-            justify-content: center;
-            margin-top: 20px;
-        }
-        
-        .btn {
-            padding: 14px 24px;
-            border: none;
-            border-radius: 50px;
-            font-size: 1.1rem;
-            font-weight: 600;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 10px;
-            transition: all 0.3s ease;
-            min-width: 180px;
-        }
-        
-        .btn-primary {
-            background-color: var(--primary);
-            color: white;
-        }
-        
-        .btn-primary:hover, .btn-primary:active {
-            background-color: var(--primary-dark);
-            transform: translateY(-3px);
-            box-shadow: var(--shadow);
-        }
-        
-        .btn-secondary {
-            background-color: var(--light-gray);
-            color: var(--dark);
-        }
-        
-        .btn-secondary:hover, .btn-secondary:active {
-            background-color: #d1d5db;
-        }
-        
-        .btn-success {
-            background-color: var(--success);
-            color: white;
-        }
-        
-        .btn-success:hover, .btn-success:active {
-            background-color: #3d8b40;
-        }
-        
-        /* 游戏页面通用样式 */
-        .game-page h2 {
-            text-align: center;
-            margin-bottom: 20px;
-            color: var(--primary);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 10px;
-        }
-        
-        .game-instructions {
-            background-color: var(--light);
-            padding: 15px;
-            border-radius: var(--border-radius-sm);
-            margin-bottom: 25px;
-            font-size: 1rem;
-            line-height: 1.5;
-            border-left: 4px solid var(--primary);
-        }
-        
-        .game-area {
-            margin-bottom: 30px;
-        }
-        
-        .game-stats {
-            display: flex;
-            justify-content: space-between;
-            margin-bottom: 20px;
-            font-size: 1rem;
-            color: var(--gray);
-        }
-        
-        .progress-container {
-            width: 100%;
-            height: 12px;
-            background-color: var(--light-gray);
-            border-radius: 6px;
-            margin-bottom: 20px;
-            overflow: hidden;
-        }
-        
-        .progress-bar {
-            height: 100%;
-            background: linear-gradient(90deg, var(--primary), var(--secondary));
-            border-radius: 6px;
-            width: 0%;
-            transition: width 0.5s ease;
-        }
-        
-        /* 关卡1: 单词连连看 */
-        .match-container {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-            gap: 15px;
-            margin-bottom: 20px;
-        }
-        
-        .word-card, .meaning-card {
-            padding: 20px 10px;
-            border-radius: var(--border-radius-sm);
-            text-align: center;
-            font-size: 1.2rem;
-            font-weight: 600;
-            cursor: pointer;
-            user-select: none;
-            transition: all 0.3s;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
-            min-height: 80px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        
-        .word-card {
-            background-color: white;
-            border: 2px solid var(--primary);
-            color: var(--primary);
-        }
-        
-        .meaning-card {
-            background-color: white;
-            border: 2px solid var(--secondary);
-            color: var(--secondary-dark);
-        }
-        
-        .word-card.selected, .meaning-card.selected {
-            transform: translateY(-5px);
-            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
-        }
-        
-        .word-card.matched, .meaning-card.matched {
-            background-color: var(--success);
-            color: white;
-            border-color: var(--success);
-        }
-        
-        .word-card.error, .meaning-card.error {
-            background-color: var(--error);
-            color: white;
-            border-color: var(--error);
-            animation: shake 0.5s;
-        }
-        
-        /* 关卡2: 元音填空 */
-        .vowel-game {
-            text-align: center;
-        }
-        
-        .word-display {
-            font-size: 2.5rem;
-            font-weight: 700;
-            margin-bottom: 20px;
-            letter-spacing: 5px;
-            color: var(--dark);
-            min-height: 80px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            flex-wrap: wrap;
-        }
-        
-        .vowel-container {
-            display: flex;
-            justify-content: center;
-            gap: 15px;
-            flex-wrap: wrap;
-            margin-top: 30px;
-            margin-bottom: 20px;
-        }
-        
-        .vowel-letter {
-            width: 60px;
-            height: 60px;
-            border-radius: 12px;
-            background-color: var(--primary);
-            color: white;
-            font-size: 1.8rem;
-            font-weight: bold;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: move;
-            user-select: none;
-            box-shadow: var(--shadow);
-        }
-        
-        .vowel-letter.dragging {
-            opacity: 0.7;
-        }
-        
-        .blank-space {
-            display: inline-block;
-            width: 40px;
-            height: 50px;
-            border-bottom: 3px solid var(--primary);
-            margin: 0 5px;
-            text-align: center;
-            line-height: 50px;
-            font-size: 2rem;
-            font-weight: bold;
-            color: var(--primary);
-        }
-        
-        /* 关卡3: 熟词大调查 */
-        .sentence-display {
-            font-size: 1.3rem;
-            line-height: 1.6;
-            padding: 20px;
-            background-color: var(--light);
-            border-radius: var(--border-radius-sm);
-            margin-bottom: 25px;
-            min-height: 120px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            text-align: center;
-        }
-        
-        .sentence-word {
-            cursor: pointer;
-            padding: 2px 4px;
-            border-radius: 4px;
-            transition: background-color 0.2s;
-        }
-        
-        .sentence-word:hover {
-            background-color: rgba(74, 111, 255, 0.1);
-        }
-        
-        .sentence-word.selected {
-            background-color: rgba(74, 111, 255, 0.2);
-            font-weight: bold;
-        }
-        
-        .sentence-word.incorrect {
-            background-color: rgba(255, 82, 82, 0.2);
-            animation: shake 0.5s;
-        }
-        
-        .meaning-options {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 15px;
-            margin-top: 20px;
-        }
-        
-        .meaning-option {
-            padding: 15px;
-            background-color: white;
-            border: 2px solid var(--light-gray);
-            border-radius: var(--border-radius-sm);
-            text-align: center;
-            font-size: 1.1rem;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-        
-        .meaning-option:hover {
-            border-color: var(--primary);
-            transform: translateY(-3px);
-        }
-        
-        .meaning-option.selected {
-            background-color: var(--primary);
-            color: white;
-            border-color: var(--primary);
-        }
-        
-        .meaning-option.correct {
-            background-color: var(--success);
-            color: white;
-            border-color: var(--success);
-        }
-        
-        .meaning-option.incorrect {
-            background-color: var(--error);
-            color: white;
-            border-color: var(--error);
-        }
-        
-        /* 关卡4: 拼写 */
-        .spelling-game {
-            text-align: center;
-        }
-        
-        .spelling-prompt {
-            font-size: 1.4rem;
-            margin-bottom: 25px;
-            color: var(--dark);
-        }
-        
-        .spelling-input {
-            width: 100%;
-            max-width: 300px;
-            padding: 15px;
-            font-size: 1.3rem;
-            border: 2px solid var(--light-gray);
-            border-radius: var(--border-radius-sm);
-            text-align: center;
-            margin-bottom: 20px;
-            transition: border-color 0.3s;
-        }
-        
-        .spelling-input:focus {
-            border-color: var(--primary);
-            outline: none;
-        }
-        
-        .spelling-input.correct {
-            border-color: var(--success);
-            background-color: rgba(76, 175, 80, 0.05);
-        }
-        
-        .spelling-input.incorrect {
-            border-color: var(--error);
-            background-color: rgba(255, 82, 82, 0.05);
-        }
-        
-        .virtual-keyboard {
-            display: grid;
-            grid-template-columns: repeat(10, 1fr);
-            gap: 8px;
-            margin-top: 20px;
-        }
-        
-        .key {
-            padding: 12px 5px;
-            background-color: white;
-            border: 1px solid var(--light-gray);
-            border-radius: 6px;
-            text-align: center;
-            font-weight: 600;
-            cursor: pointer;
-            user-select: none;
-        }
-        
-        .key:hover {
-            background-color: var(--light-gray);
-        }
-        
-        .key.special {
-            background-color: var(--light-gray);
-            font-size: 0.9rem;
-        }
-        
-        /* 关卡5: 填空 */
-        .fill-game {
-            text-align: center;
-        }
-        
-        .fill-sentence {
-            font-size: 1.4rem;
-            line-height: 1.6;
-            padding: 20px;
-            background-color: var(--light);
-            border-radius: var(--border-radius-sm);
-            margin-bottom: 25px;
-            min-height: 120px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            flex-wrap: wrap;
-        }
-        
-        .word-bank {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 12px;
-            justify-content: center;
-            margin-top: 20px;
-            margin-bottom: 30px;
-        }
-        
-        .bank-word {
-            padding: 12px 20px;
-            background-color: white;
-            border: 2px solid var(--primary);
-            border-radius: 50px;
-            font-size: 1.1rem;
-            cursor: move;
-            user-select: none;
-            transition: all 0.2s;
-        }
-        
-        .bank-word:hover {
-            background-color: var(--primary);
-            color: white;
-        }
-        
-        .bank-word.used {
-            opacity: 0.4;
-            cursor: not-allowed;
-        }
-        
-        .blank {
-            display: inline-block;
-            min-width: 100px;
-            height: 40px;
-            border-bottom: 3px dashed var(--primary);
-            margin: 0 8px;
-            vertical-align: middle;
-            position: relative;
-        }
-        
-        .blank.filled {
-            border-bottom: 3px solid var(--success);
-        }
-        
-        .blank-word {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            color: var(--success);
-            font-weight: bold;
-        }
-        
-        /* 单词列表页面 */
-        .word-list-page h2 {
-            text-align: center;
-            margin-bottom: 20px;
-            color: var(--primary);
-        }
-        
-        .words-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-            gap: 15px;
-            margin-bottom: 30px;
-        }
-        
-        .word-item {
-            padding: 15px;
-            background-color: var(--light);
-            border-radius: var(--border-radius-sm);
-            border-left: 4px solid var(--primary);
-        }
-        
-        .word-text {
-            font-size: 1.2rem;
-            font-weight: bold;
-            color: var(--primary);
-            margin-bottom: 5px;
-        }
-        
-        .word-meaning {
-            color: var(--dark);
-        }
-        
-        /* 宝箱页面 */
-        .treasure-page h2 {
-            text-align: center;
-            margin-bottom: 20px;
-            color: var(--primary);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 10px;
-        }
-        
-        .stats-container {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 20px;
-            margin-bottom: 30px;
-        }
-        
-        .stat-box {
-            background-color: var(--light);
-            padding: 20px;
-            border-radius: var(--border-radius-sm);
-            text-align: center;
-        }
-        
-        .stat-value {
-            font-size: 2.5rem;
-            font-weight: bold;
-            color: var(--primary);
-            margin-bottom: 5px;
-        }
-        
-        .stat-label {
-            color: var(--gray);
-            font-size: 0.9rem;
-        }
-        
-        .word-lists {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 20px;
-        }
-        
-        .word-list {
-            background-color: var(--light);
-            padding: 20px;
-            border-radius: var(--border-radius-sm);
-        }
-        
-        .word-list h3 {
-            margin-bottom: 15px;
-            color: var(--primary);
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-        
-        .word-list-item {
-            display: flex;
-            justify-content: space-between;
-            padding: 8px 0;
-            border-bottom: 1px solid rgba(0,0,0,0.05);
-        }
-        
-        .word-list-item:last-child {
-            border-bottom: none;
-        }
-        
-        .share-prompt {
-            text-align: center;
-            padding: 20px;
-            background-color: rgba(255, 193, 7, 0.1);
-            border-radius: var(--border-radius-sm);
-            margin-top: 30px;
-            border: 2px dashed var(--warning);
-        }
-        
-        .share-prompt i {
-            font-size: 2rem;
-            color: var(--warning);
-            margin-bottom: 10px;
-        }
-        
-        /* 通关页面 */
-        .congratulations {
-            text-align: center;
-            padding: 30px;
-        }
-        
-        .congratulations i {
-            font-size: 4rem;
-            color: var(--success);
-            margin-bottom: 20px;
-        }
-        
-        .congratulations h2 {
-            color: var(--success);
-            margin-bottom: 15px;
-        }
-        
-        /* 动画 */
-        @keyframes pulse {
-            0% { box-shadow: 0 0 0 0 rgba(255, 159, 74, 0.7); }
-            70% { box-shadow: 0 0 0 10px rgba(255, 159, 74, 0); }
-            100% { box-shadow: 0 0 0 0 rgba(255, 159, 74, 0); }
-        }
-        
-        @keyframes shake {
-            0%, 100% { transform: translateX(0); }
-            10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
-            20%, 40%, 60%, 80% { transform: translateX(5px); }
-        }
-        
-        /* 响应式调整 */
-        @media (max-width: 768px) {
-            .container {
-                padding: 10px;
-            }
-            
-            .page {
-                padding: 20px 15px;
-            }
-            
-            .game-title {
-                font-size: 1.8rem;
-            }
-            
-            .btn {
-                min-width: 100%;
-            }
-            
-            .match-container {
-                grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-            }
-            
-            .word-display {
-                font-size: 2rem;
-                letter-spacing: 3px;
-            }
-            
-            .meaning-options {
-                grid-template-columns: 1fr;
-            }
-            
-            .virtual-keyboard {
-                grid-template-columns: repeat(5, 1fr);
-            }
-            
-            .stats-container, .word-lists {
-                grid-template-columns: 1fr;
-            }
-            
-            .level-node:not(:last-child)::after {
-                left: 30px;
-                height: 30px;
-            }
-            
-            .level-icon {
-                width: 60px;
-                height: 60px;
-                font-size: 1.5rem;
-            }
-        }
-        
-        @media (max-width: 480px) {
-            .word-display {
-                font-size: 1.6rem;
-                letter-spacing: 2px;
-            }
-            
-            .vowel-letter {
-                width: 50px;
-                height: 50px;
-                font-size: 1.5rem;
-            }
-            
-            .level-node {
-                flex-direction: column;
-                text-align: center;
-            }
-            
-            .level-node:not(:last-child)::after {
-                left: 50%;
-                top: 60px;
-                width: 40px;
-                height: 4px;
-                transform: translateX(-50%) rotate(90deg);
-            }
-            
-            .level-icon {
-                margin-right: 0;
-                margin-bottom: 10px;
-            }
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>词汇大冒险</title>
+<style>
+  :root {
+    --bg: #f5f7fa;
+    --card: #ffffff;
+    --accent: #e74c3c;
+    --accent2: #3498db;
+    --gold: #f39c12;
+    --green: #2ecc71;
+    --text: #2c3e50;
+    --muted: #7f8c8d;
+    --border: #e0e6ed;
+    --shadow: rgba(0,0,0,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; }
+
+  .screen { display: none; padding: 16px; max-width: 900px; margin: 0 auto; min-height: 100vh; }
+  .screen.active { display: flex; flex-direction: column; }
+
+  /* Home */
+  #homeScreen { align-items: center; justify-content: center; text-align: center; }
+  .game-title { font-size: 42px; font-weight: 900; color: var(--accent2); text-shadow: 0 2px 10px rgba(52,152,219,0.2); margin-bottom: 8px; letter-spacing: 2px; }
+  .game-subtitle { font-size: 16px; color: var(--muted); margin-bottom: 35px; }
+  .btn-start { background: linear-gradient(135deg, var(--accent2), #5dade2); border: none; color: white; padding: 16px 55px; font-size: 20px; font-weight: bold; border-radius: 50px; cursor: pointer; box-shadow: 0 6px 20px rgba(52,152,219,0.3); transition: all 0.3s; letter-spacing: 2px; }
+  .btn-start:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(52,152,219,0.4); }
+  .level-cards { display: flex; gap: 16px; margin-top: 40px; flex-wrap: wrap; justify-content: center; }
+  .level-card { background: var(--card); border-radius: 16px; padding: 22px 30px; border: 2px solid var(--border); opacity: 0.5; transition: all 0.3s; box-shadow: 0 4px 12px var(--shadow); }
+  .level-card.unlocked { opacity: 1; border-color: var(--accent2); box-shadow: 0 4px 16px rgba(52,152,219,0.15); }
+  .level-card .level-num { font-size: 26px; font-weight: bold; color: var(--gold); }
+  .level-card .level-name { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+  /* Round Header */
+  .round-header { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; background: var(--card); border-radius: 12px; margin-bottom: 16px; border: 1px solid var(--border); box-shadow: 0 2px 8px var(--shadow); }
+  .round-title { font-size: 20px; font-weight: bold; color: var(--accent2); }
+  .round-info { display: flex; gap: 16px; font-size: 13px; color: var(--muted); }
+  .round-info span { color: var(--text); font-weight: bold; }
+
+  /* Progress Bar */
+  .progress-bar { width: 100%; height: 8px; background: var(--border); border-radius: 4px; margin-bottom: 20px; overflow: hidden; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent2), var(--gold)); border-radius: 4px; transition: width 0.5s; width: 0%; }
+
+  /* Round 1: Preview */
+  .preview-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; margin-bottom: 24px; }
+  .preview-card { background: var(--card); border-radius: 12px; padding: 16px; border: 1px solid var(--border); text-align: center; transition: all 0.3s; box-shadow: 0 2px 8px var(--shadow); }
+  .preview-card:hover { border-color: var(--accent2); transform: translateY(-2px); box-shadow: 0 6px 16px rgba(52,152,219,0.12); }
+  .preview-word { font-size: 20px; font-weight: bold; color: var(--accent2); margin-bottom: 4px; }
+  .preview-pos { font-size: 12px; color: var(--accent); margin-bottom: 3px; }
+  .preview-mean { font-size: 14px; color: var(--text); }
+  .btn-action { background: var(--accent2); border: none; color: white; padding: 12px 40px; font-size: 16px; font-weight: bold; border-radius: 30px; cursor: pointer; margin: 0 auto; display: block; transition: all 0.3s; box-shadow: 0 4px 12px rgba(52,152,219,0.3); }
+  .btn-action:hover { background: #2980b9; transform: scale(1.03); }
+  .btn-secondary { background: var(--card); border: 2px solid var(--accent2); color: var(--accent2); padding: 10px 30px; font-size: 15px; border-radius: 30px; cursor: pointer; margin: 0 auto; display: block; transition: all 0.3s; }
+  .btn-secondary:hover { background: var(--accent2); color: white; }
+
+  /* Round 1: Match */
+  .match-area { display: flex; gap: 30px; justify-content: center; flex-wrap: wrap; margin-top: 16px; }
+  .match-column { display: flex; flex-direction: column; gap: 10px; min-width: 160px; }
+  .match-btn { background: var(--card); border: 2px solid var(--border); color: var(--text); padding: 12px 20px; font-size: 16px; border-radius: 10px; cursor: pointer; transition: all 0.3s; text-align: center; min-width: 150px; box-shadow: 0 2px 6px var(--shadow); }
+  .match-btn:hover { border-color: var(--accent2); background: rgba(52,152,219,0.05); }
+  .match-btn.selected { border-color: var(--gold); background: rgba(243,156,18,0.1); box-shadow: 0 0 12px rgba(243,156,18,0.2); }
+  .match-btn.matched { opacity: 0.4; pointer-events: none; border-color: var(--green); background: rgba(46,204,113,0.08); }
+  .match-btn.wrong { animation: shake 0.5s; border-color: var(--accent); background: rgba(231,76,60,0.08); }
+  @keyframes shake { 0%,100%{transform:translateX(0);} 25%{transform:translateX(-6px);} 75%{transform:translateX(6px);} }
+  .match-feedback { text-align: center; font-size: 18px; font-weight: bold; margin: 12px 0; min-height: 26px; }
+  .match-feedback.correct { color: var(--green); }
+  .match-feedback.wrong { color: var(--accent); }
+
+  /* Round 2: Flash */
+  .flash-card { background: var(--card); border-radius: 20px; padding: 50px 35px; text-align: center; border: 2px solid var(--border); max-width: 480px; margin: 0 auto; position: relative; box-shadow: 0 8px 24px var(--shadow); }
+  .flash-word { font-size: 52px; font-weight: 900; color: var(--accent2); margin-bottom: 12px; letter-spacing: 2px; }
+  .flash-pos { font-size: 18px; color: var(--accent); margin-bottom: 25px; }
+  .flash-timer { position: absolute; top: 15px; right: 18px; font-size: 26px; font-weight: bold; color: var(--accent2); background: rgba(52,152,219,0.1); padding: 6px 14px; border-radius: 20px; }
+  .flash-timer.warning { color: var(--accent); background: rgba(231,76,60,0.1); animation: pulse 0.5s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.5;} }
+  .flash-answer { display: none; margin-top: 18px; padding: 18px; background: rgba(46,204,113,0.08); border-radius: 12px; border: 1px solid var(--green); }
+  .flash-answer.show { display: block; }
+  .flash-answer-text { font-size: 22px; color: var(--green); font-weight: bold; }
+  .flash-buttons { display: flex; gap: 16px; justify-content: center; margin-top: 22px; }
+  .btn-remember { background: var(--green); border: none; color: white; padding: 11px 30px; font-size: 15px; font-weight: bold; border-radius: 25px; cursor: pointer; box-shadow: 0 4px 12px rgba(46,204,113,0.3); }
+  .btn-forget { background: var(--accent); border: none; color: white; padding: 11px 30px; font-size: 15px; font-weight: bold; border-radius: 25px; cursor: pointer; box-shadow: 0 4px 12px rgba(231,76,60,0.3); }
+  .flash-status { text-align: center; margin-top: 12px; font-size: 13px; color: var(--muted); }
+  .r2-settings { background: var(--card); border-radius: 12px; padding: 16px; margin-bottom: 16px; border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; gap: 12px; }
+  .r2-settings label { font-size: 14px; color: var(--muted); }
+  .r2-settings select { padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border); font-size: 14px; background: var(--bg); color: var(--text); }
+
+  /* Round 3: Spell */
+  .spell-card { background: var(--card); border-radius: 20px; padding: 45px 35px; text-align: center; border: 2px solid var(--border); max-width: 480px; margin: 0 auto; box-shadow: 0 8px 24px var(--shadow); }
+  .spell-mean { font-size: 26px; color: var(--text); margin-bottom: 8px; font-weight: bold; }
+  .spell-pos { font-size: 15px; color: var(--accent); margin-bottom: 25px; }
+  .spell-input { width: 100%; padding: 16px; font-size: 26px; text-align: center; border: 2px solid var(--border); border-radius: 12px; background: var(--bg); color: var(--accent2); font-weight: bold; letter-spacing: 2px; outline: none; transition: all 0.3s; }
+  .spell-input:focus { border-color: var(--accent2); box-shadow: 0 0 12px rgba(52,152,219,0.15); }
+  .spell-btn-submit { background: var(--accent2); border: none; color: white; padding: 12px 45px; font-size: 16px; font-weight: bold; border-radius: 30px; cursor: pointer; margin-top: 20px; transition: all 0.3s; box-shadow: 0 4px 12px rgba(52,152,219,0.3); }
+  .spell-btn-submit:hover { background: #2980b9; }
+  .spell-feedback { margin-top: 16px; font-size: 18px; font-weight: bold; min-height: 26px; }
+  .spell-feedback.correct { color: var(--green); }
+  .spell-feedback.wrong { color: var(--accent); }
+  .spell-attempts { font-size: 13px; color: var(--muted); margin-top: 8px; }
+  .spell-attempts .attempt-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--border); margin: 0 3px; }
+  .spell-attempts .attempt-dot.used { background: var(--accent); }
+  .spell-attempts .attempt-dot.correct { background: var(--green); }
+
+  /* Report */
+  .report-card { background: var(--card); border-radius: 20px; padding: 35px; text-align: center; border: 2px solid var(--gold); max-width: 580px; margin: 0 auto; box-shadow: 0 8px 30px var(--shadow); }
+  .report-title { font-size: 32px; font-weight: 900; color: var(--accent2); margin-bottom: 8px; }
+  .report-stars { font-size: 36px; margin-bottom: 16px; }
+  .report-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 24px 0; }
+  .stat-box { background: var(--bg); border-radius: 12px; padding: 18px; border: 1px solid var(--border); }
+  .stat-num { font-size: 28px; font-weight: bold; color: var(--accent2); }
+  .stat-label { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .report-detail { text-align: left; margin-top: 24px; }
+  .detail-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .detail-label { color: var(--muted); font-size: 14px; }
+  .detail-value { color: var(--text); font-weight: bold; font-size: 14px; }
+  .detail-value.good { color: var(--green); }
+  .detail-value.bad { color: var(--accent); }
+  .report-actions { display: flex; gap: 12px; justify-content: center; margin-top: 24px; flex-wrap: wrap; }
+
+  /* Error review */
+  .error-review-title { font-size: 22px; color: var(--accent); text-align: center; margin-bottom: 16px; font-weight: bold; }
+  .error-list { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 24px; }
+  .error-tag { background: rgba(231,76,60,0.08); border: 1px solid var(--accent); color: var(--accent); padding: 6px 14px; border-radius: 18px; font-size: 13px; }
+  .error-tag.highlight { background: rgba(231,76,60,0.15); border-width: 2px; font-weight: bold; }
+
+  /* Animations */
+  .fade-in { animation: fadeIn 0.5s ease-in; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+  .pop-in { animation: popIn 0.4s ease-out; }
+  @keyframes popIn { from { opacity: 0; transform: scale(0.8); } to { opacity: 1; transform: scale(1); } }
+
+  /* Confetti */
+  .confetti { position: fixed; width: 10px; height: 10px; background: var(--gold); top: -10px; animation: confetti-fall 3s linear forwards; z-index: 9999; }
+  @keyframes confetti-fall { 0% { transform: translateY(0) rotate(0deg); opacity: 1; } 100% { transform: translateY(100vh) rotate(720deg); opacity: 0; } }
+
+  .group-indicator { text-align: center; font-size: 14px; color: var(--muted); margin-bottom: 12px; }
+  .group-indicator span { color: var(--accent2); font-weight: bold; }
+
+  .retry-btn { background: var(--gold); border: none; color: white; padding: 12px 35px; font-size: 16px; font-weight: bold; border-radius: 30px; cursor: pointer; box-shadow: 0 4px 12px rgba(243,156,18,0.3); transition: all 0.3s; }
+  .retry-btn:hover { background: #e67e22; transform: scale(1.03); }
+
+  .section-title { font-size: 18px; font-weight: bold; color: var(--accent2); margin: 20px 0 10px; text-align: center; }
+  .word-review-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+  .word-review-card { background: var(--card); border-radius: 10px; padding: 14px; text-align: center; border: 1px solid var(--border); box-shadow: 0 2px 6px var(--shadow); }
+  .word-review-card .w-word { font-size: 18px; font-weight: bold; color: var(--accent2); }
+  .word-review-card .w-pos { font-size: 12px; color: var(--accent); margin: 2px 0; }
+  .word-review-card .w-mean { font-size: 13px; color: var(--text); }
+  .word-review-card.highlight { border-color: var(--accent); background: rgba(231,76,60,0.05); }
+</style>
 </head>
 <body>
-    <div class="container">
-        <!-- 标题区域 -->
-        <div class="header">
-            <h1 class="game-title"><i class="fas fa-compass"></i> Word Explorer</h1>
-            <p class="subtitle">五年级单词复习小游戏</p>
-        </div>
-        
-        <!-- 主内容区域 -->
-        <div class="main-content">
-            <!-- 欢迎/关卡选择页面 -->
-            <div class="page welcome-page active" id="welcome-page">
-                <h2>选择关卡</h2>
-                <div class="level-path" id="level-path">
-                    <!-- 关卡节点将通过JS动态生成 -->
-                </div>
-                
-                <div class="treasure-chest" id="treasure-chest">
-                    <div class="chest-icon" id="chest-icon">
-                        <i class="fas fa-box"></i>
-                    </div>
-                    <p class="chest-text">完成所有关卡解锁宝箱奖励！</p>
-                </div>
-                
-                <div class="button-group">
-                    <button class="btn btn-primary" id="play-btn">
-                        <i class="fas fa-play"></i> 开始游戏
-                    </button>
-                    <button class="btn btn-secondary" id="word-list-btn">
-                        <i class="fas fa-list"></i> 单词列表
-                    </button>
-                </div>
-            </div>
-            
-            <!-- 关卡1: 单词连连看 -->
-            <div class="page game-page" id="level1-page">
-                <h2><i class="fas fa-link"></i> Level 1: Link Match</h2>
-                <div class="game-instructions">
-                    <p><strong>游戏说明:</strong> 将英文单词与对应的中文意思进行匹配。点击一个英文单词，再点击一个中文意思。全部匹配正确即可通关！</p>
-                </div>
-                
-                <div class="game-stats">
-                    <div>已匹配: <span id="matched-count">0</span>/<span id="total-words">0</span></div>
-                    <div>错误次数: <span id="error-count">0</span></div>
-                </div>
-                
-                <div class="progress-container">
-                    <div class="progress-bar" id="level1-progress"></div>
-                </div>
-                
-                <div class="game-area">
-                    <div class="match-container" id="match-container">
-                        <!-- 单词和释义卡片将通过JS动态生成 -->
-                    </div>
-                </div>
-                
-                <div class="button-group">
-                    <button class="btn btn-secondary" id="level1-back">
-                        <i class="fas fa-arrow-left"></i> 返回
-                    </button>
-                    <button class="btn btn-primary" id="level1-next" style="display: none;">
-                        下一组 <i class="fas fa-arrow-right"></i>
-                    </button>
-                </div>
-            </div>
-            
-            <!-- 关卡2: 元音填空 -->
-            <div class="page game-page" id="level2-page">
-                <h2><i class="fas fa-ear-listen"></i> Level 2: Vowel Hunt</h2>
-                <div class="game-instructions">
-                    <p><strong>游戏说明:</strong> 每个单词缺少了元音字母(a, e, i, o, u)。从下方拖动正确的元音字母到空白处，补全单词。</p>
-                </div>
-                
-                <div class="game-stats">
-                    <div>进度: <span id="level2-progress-text">0</span>/<span id="level2-total">0</span></div>
-                    <div>剩余单词: <span id="level2-remaining">0</span></div>
-                </div>
-                
-                <div class="progress-container">
-                    <div class="progress-bar" id="level2-progress"></div>
-                </div>
-                
-                <div class="game-area vowel-game">
-                    <div class="word-display" id="vowel-word-display">
-                        <!-- 单词显示区域 -->
-                    </div>
-                    
-                    <div class="vowel-container" id="vowel-container">
-                        <!-- 元音字母将通过JS动态生成 -->
-                    </div>
-                </div>
-                
-                <div class="button-group">
-                    <button class="btn btn-secondary" id="level2-back">
-                        <i class="fas fa-arrow-left"></i> 返回
-                    </button>
-                    <button class="btn btn-primary" id="level2-check" disabled>
-                        <i class="fas fa-check"></i> 检查
-                    </button>
-                </div>
-            </div>
-            
-            <!-- 关卡3: 熟词大调查 -->
-            <div class="page game-page" id="level3-page">
-                <h2><i class="fas fa-search"></i> Level 3: Word Detective</h2>
-                <div class="game-instructions">
-                    <p><strong>游戏说明:</strong> 点击句子中的目标单词，然后从下方选择正确的中文意思。找出所有目标单词的正确意思即可通关！</p>
-                </div>
-                
-                <div class="game-stats">
-                    <div>已找到: <span id="found-count">0</span>/<span id="total-targets">0</span></div>
-                    <div>当前句子: <span id="sentence-index">1</span>/<span id="total-sentences">0</span></div>
-                </div>
-                
-                <div class="progress-container">
-                    <div class="progress-bar" id="level3-progress"></div>
-                </div>
-                
-                <div class="game-area">
-                    <div class="sentence-display" id="sentence-display">
-                        <!-- 句子将通过JS动态生成 -->
-                    </div>
-                    
-                    <div class="meaning-options" id="meaning-options">
-                        <!-- 意思选项将通过JS动态生成 -->
-                    </div>
-                </div>
-                
-                <div class="button-group">
-                    <button class="btn btn-secondary" id="level3-back">
-                        <i class="fas fa-arrow-left"></i> 返回
-                    </button>
-                    <button class="btn btn-primary" id="level3-next" disabled>
-                        下一句 <i class="fas fa-arrow-right"></i>
-                    </button>
-                </div>
-            </div>
-            
-            <!-- 关卡4: 拼写 -->
-            <div class="page game-page" id="level4-page">
-                <h2><i class="fas fa-spell-check"></i> Level 4: Spelling Bee</h2>
-                <div class="game-instructions">
-                    <p><strong>游戏说明:</strong> 根据中文释义和词性，拼写出正确的英文单词。每个单词必须一次性拼写正确才能通过！</p>
-                </div>
-                
-                <div class="game-stats">
-                    <div>进度: <span id="level4-progress-text">0</span>/<span id="level4-total">0</span></div>
-                    <div>剩余单词: <span id="level4-remaining">0</span></div>
-                </div>
-                
-                <div class="progress-container">
-                    <div class="progress-bar" id="level4-progress"></div>
-                </div>
-                
-                <div class="game-area spelling-game">
-                    <div class="spelling-prompt" id="spelling-prompt">
-                        <!-- 拼写提示将通过JS动态生成 -->
-                    </div>
-                    
-                    <input type="text" class="spelling-input" id="spelling-input" placeholder="输入英文单词...">
-                    
-                    <div class="virtual-keyboard" id="virtual-keyboard">
-                        <!-- 虚拟键盘将通过JS动态生成 -->
-                    </div>
-                </div>
-                
-                <div class="button-group">
-                    <button class="btn btn-secondary" id="level4-back">
-                        <i class="fas fa-arrow-left"></i> 返回
-                    </button>
-                    <button class="btn btn-primary" id="level4-check">
-                        <i class="fas fa-check"></i> 检查
-                    </button>
-                </div>
-            </div>
-            
-            <!-- 关卡5: 填空 -->
-            <div class="page game-page" id="level5-page">
-                <h2><i class="fas fa-heart"></i> Level 5: Fill the Gap</h2>
-                <div class="game-instructions">
-                    <p><strong>游戏说明:</strong> 从下方单词库中拖动正确的单词到句子的空白处。补全所有句子即可通关！</p>
-                </div>
-                
-                <div class="game-stats">
-                    <div>进度: <span id="level5-progress-text">0</span>/<span id="level5-total">0</span></div>
-                    <div>当前句子: <span id="fill-sentence-index">1</span>/<span id="total-fill-sentences">0</span></div>
-                </div>
-                
-                <div class="progress-container">
-                    <div class="progress-bar" id="level5-progress"></div>
-                </div>
-                
-                <div class="game-area fill-game">
-                    <div class="fill-sentence" id="fill-sentence">
-                        <!-- 填空句子将通过JS动态生成 -->
-                    </div>
-                    
-                    <div class="word-bank" id="word-bank">
-                        <!-- 单词库将通过JS动态生成 -->
-                    </div>
-                </div>
-                
-                <div class="button-group">
-                    <button class="btn btn-secondary" id="level5-back">
-                        <i class="fas fa-arrow-left"></i> 返回
-                    </button>
-                    <button class="btn btn-primary" id="level5-check" disabled>
-                        <i class="fas fa-check"></i> 检查答案
-                    </button>
-                </div>
-            </div>
-            
-            <!-- 单词列表页面 -->
-            <div class="page word-list-page" id="word-list-page">
-                <h2><i class="fas fa-book"></i> 单词列表</h2>
-                <p style="text-align: center; margin-bottom: 20px; color: var(--gray);">所有需要复习的单词列表</p>
-                
-                <div class="words-grid" id="words-grid">
-                    <!-- 单词列表将通过JS动态生成 -->
-                </div>
-                
-                <div class="button-group">
-                    <button class="btn btn-primary" id="back-to-welcome">
-                        <i class="fas fa-arrow-left"></i> 返回
-                    </button>
-                </div>
-            </div>
-            
-            <!-- 宝箱/统计页面 -->
-            <div class="page treasure-page" id="treasure-page">
-                <h2><i class="fas fa-treasure-chest"></i> 我的宝箱</h2>
-                
-                <div class="stats-container">
-                    <div class="stat-box">
-                        <div class="stat-value" id="total-time">0:00</div>
-                        <div class="stat-label">总用时</div>
-                    </div>
-                    <div class="stat-box">
-                        <div class="stat-value" id="total-correct">0</div>
-                        <div class="stat-label">总正确次数</div>
-                    </div>
-                    <div class="stat-box">
-                        <div class="stat-value" id="total-attempts">0</div>
-                        <div class="stat-label">总尝试次数</div>
-                    </div>
-                    <div class="stat-box">
-                        <div class="stat-value" id="accuracy-rate">0%</div>
-                        <div class="stat-label">正确率</div>
-                    </div>
-                </div>
-                
-                <div class="word-lists">
-                    <div class="word-list">
-                        <h3><i class="fas fa-crown"></i> 单词高手榜</h3>
-                        <div id="best-words-list">
-                            <!-- 高手榜单词将通过JS动态生成 -->
-                        </div>
-                    </div>
-                    
-                    <div class="word-list">
-                        <h3><i class="fas fa-book"></i> 需加油榜</h3>
-                        <div id="practice-words-list">
-                            <!-- 需加油单词将通过JS动态生成 -->
-                        </div>
-                    </div>
-                </div>
-                
-                <div class="share-prompt">
-                    <i class="fas fa-camera"></i>
-                    <p><strong>太棒了！截图并分享你的成绩给老师吧！ 📸</strong></p>
-                    <p style="margin-top: 10px; font-size: 0.9rem; color: var(--gray);">点击屏幕截图，然后发送给老师</p>
-                </div>
-                
-                <div class="button-group">
-                    <button class="btn btn-primary" id="back-to-welcome-2">
-                        <i class="fas fa-arrow-left"></i> 返回首页
-                    </button>
-                </div>
-            </div>
-            
-            <!-- 通关祝贺页面 -->
-            <div class="page congratulations" id="congratulations-page" style="display: none;">
-                <i class="fas fa-trophy"></i>
-                <h2>Congratulations! 🎉</h2>
-                <p style="font-size: 1.2rem; margin-bottom: 30px; color: var(--gray);">你已成功完成所有关卡！</p>
-                <p style="margin-bottom: 30px;">恭喜你完成了单词复习挑战！你的宝箱已经解锁，快去查看你的成绩吧！</p>
-                
-                <div class="button-group">
-                    <button class="btn btn-success" id="view-treasure">
-                        <i class="fas fa-box-open"></i> 查看宝箱
-                    </button>
-                    <button class="btn btn-primary" id="play-again">
-                        <i class="fas fa-redo"></i> 再玩一次
-                    </button>
-                </div>
-            </div>
-        </div>
+
+<!-- HOME SCREEN -->
+<div id="homeScreen" class="screen active">
+  <div class="game-title">📚 词汇大冒险</div>
+  <div class="game-subtitle">24个词汇 · 三轮闯关 · 勇夺桂冠</div>
+  <button class="btn-start" onclick="startGame()">🚀 开始冒险</button>
+  <div class="level-cards">
+    <div class="level-card unlocked" id="cardR1">
+      <div class="level-num">Ⅰ</div>
+      <div class="level-name">匹配词义</div>
     </div>
+    <div class="level-card" id="cardR2">
+      <div class="level-num">Ⅱ</div>
+      <div class="level-name">限时反应</div>
+    </div>
+    <div class="level-card" id="cardR3">
+      <div class="level-num">Ⅲ</div>
+      <div class="level-name">拼写挑战</div>
+    </div>
+  </div>
+</div>
 
-    <script>
-        // 单词数据 - 基于小学五年级常见词汇
-        const wordList = [
-            { word: "parent", meaning: "父母", partOfSpeech: "n.", example: "My parent is a fisherman." },
-            { word: "fisherman", meaning: "渔民", partOfSpeech: "n.", example: "The fisherman catches fish in the sea." },
-            { word: "coast", meaning: "海岸", partOfSpeech: "n.", example: "We walk along the coast every morning." },
-            { word: "village", meaning: "村庄", partOfSpeech: "n.", example: "There is a small village near the river." },
-            { word: "river", meaning: "河流", partOfSpeech: "n.", example: "The river flows to the sea." },
-            { word: "mountain", meaning: "山", partOfSpeech: "n.", example: "We will climb the mountain tomorrow." },
-            { word: "forest", meaning: "森林", partOfSpeech: "n.", example: "Many animals live in the forest." },
-            { word: "ocean", meaning: "海洋", partOfSpeech: "n.", example: "The ocean is very big and blue." },
-            { word: "island", meaning: "岛屿", partOfSpeech: "n.", example: "We visit a small island in summer." },
-            { word: "bridge", meaning: "桥", partOfSpeech: "n.", example: "There is a bridge over the river." },
-            { word: "garden", meaning: "花园", partOfSpeech: "n.", example: "My mother grows flowers in the garden." },
-            { word: "market", meaning: "市场", partOfSpeech: "n.", example: "We buy vegetables at the market." },
-            { word: "school", meaning: "学校", partOfSpeech: "n.", example: "I go to school by bus every day." },
-            { word: "library", meaning: "图书馆", partOfSpeech: "n.", example: "I read books in the library on Sunday." },
-            { word: "hospital", meaning: "医院", partOfSpeech: "n.", example: "My father works in a hospital." },
-            { word: "restaurant", meaning: "餐厅", partOfSpeech: "n.", example: "We eat dinner at a restaurant." },
-            { word: "station", meaning: "车站", partOfSpeech: "n.", example: "The train station is very busy." },
-            { word: "supermarket", meaning: "超市", partOfSpeech: "n.", example: "My mother buys food at the supermarket." },
-            { word: "cinema", meaning: "电影院", partOfSpeech: "n.", example: "We watch movies at the cinema." },
-            { word: "museum", meaning: "博物馆", partOfSpeech: "n.", example: "We learn history in the museum." }
-        ];
+<!-- ROUND 1: PREVIEW -->
+<div id="r1PreviewScreen" class="screen">
+  <div class="round-header">
+    <div class="round-title">🎯 第一关：记忆时刻</div>
+    <div class="round-info">组 <span id="r1GroupNum">1</span> / 3</div>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="r1PreviewProgress"></div></div>
+  <div class="group-indicator">请认真记忆以下 <span>8</span> 个单词</div>
+  <div class="preview-grid" id="r1PreviewGrid"></div>
+  <button class="btn-action" onclick="startR1Match()">✅ 记住了，开始检测</button>
+</div>
 
-        // 用于关卡的句子
-        const sentences = [
-    "My parent is a fisherman. He works near the coast.",
-    "There is a small village near the river and mountain.",
-    "Many animals live in the forest near the ocean.",
-    "We visit a small island in summer. There is a bridge to the island.",
-    "My mother grows flowers in the garden. We buy vegetables at the market.",
-    "I go to school by bus every day. After school, I read books in the library.",
-    "My father works in a hospital. We eat dinner at a restaurant on Friday.",
-    "The train station is very busy. My mother buys food at the supermarket nearby.",
-    "We watch movies at the cinema. We learn history in the museum on weekends."
+<!-- ROUND 1: MATCH -->
+<div id="r1MatchScreen" class="screen">
+  <div class="round-header">
+    <div class="round-title">🎯 第一关：匹配词义</div>
+    <div class="round-info">组 <span id="r1MatchGroupNum">1</span> / 3 · 已匹配 <span id="r1MatchedCount">0</span> / 8</div>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="r1MatchProgress"></div></div>
+  <div class="match-feedback" id="r1Feedback"></div>
+  <div class="match-area" id="r1MatchArea"></div>
+</div>
+
+<!-- ROUND 1: ERROR REVIEW -->
+<div id="r1ErrorScreen" class="screen">
+  <div class="round-header">
+    <div class="round-title">💪 错题再练</div>
+    <div class="round-info">错题数 <span id="r1ErrorCount">0</span></div>
+  </div>
+  <div class="error-review-title">以下词汇需要加强记忆</div>
+  <div class="error-list" id="r1ErrorList"></div>
+  <button class="btn-action" onclick="startR1ErrorMatch()">🔥 挑战错题</button>
+</div>
+
+<!-- ROUND 1: ERROR MATCH -->
+<div id="r1ErrorMatchScreen" class="screen">
+  <div class="round-header">
+    <div class="round-title">🔥 错题挑战</div>
+    <div class="round-info">剩余 <span id="r1ErrorRemaining">0</span></div>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="r1ErrorProgress"></div></div>
+  <div class="match-feedback" id="r1ErrorFeedback"></div>
+  <div class="match-area" id="r1ErrorMatchArea"></div>
+</div>
+
+<!-- ROUND 2: FLASH -->
+<div id="r2Screen" class="screen">
+  <div class="round-header">
+    <div class="round-title">⚡ 第二关：限时反应</div>
+    <div class="round-info">剩余 <span id="r2Remaining">0</span> · 记住 <span id="r2Remembered">0</span></div>
+  </div>
+  <div class="r2-settings">
+    <label>遗忘词汇间隔：</label>
+    <select id="r2Interval" onchange="updateR2Interval()">
+      <option value="3">3个词</option>
+      <option value="4" selected>4个词</option>
+      <option value="5">5个词</option>
+    </select>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="r2Progress"></div></div>
+  <div class="flash-card" id="r2FlashCard">
+    <div class="flash-timer" id="r2Timer">10</div>
+    <div class="flash-word" id="r2Word"></div>
+    <div class="flash-pos" id="r2Pos"></div>
+    <div class="flash-answer" id="r2Answer">
+      <div class="flash-answer-text" id="r2AnswerText"></div>
+    </div>
+    <div class="flash-buttons" id="r2Buttons" style="display:none;">
+      <button class="btn-remember" onclick="r2Mark(true)">✅ 记住了</button>
+      <button class="btn-forget" onclick="r2Mark(false)">❌ 遗忘了</button>
+    </div>
+  </div>
+  <div class="flash-status" id="r2Status">请看着单词，在10秒内说出词性和词义，然后点击卡片查看答案</div>
+</div>
+
+<!-- ROUND 3: SPELL -->
+<div id="r3Screen" class="screen">
+  <div class="round-header">
+    <div class="round-title">✏️ 第三关：拼写挑战</div>
+    <div class="round-info">进度 <span id="r3Current">1</span> / 24</div>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="r3Progress"></div></div>
+  <div class="spell-card">
+    <div class="spell-mean" id="r3Mean"></div>
+    <div class="spell-pos" id="r3Pos"></div>
+    <input type="text" class="spell-input" id="r3Input" placeholder="输入英文单词" autocomplete="off" spellcheck="false">
+    <div class="spell-attempts" id="r3Attempts"></div>
+    <button class="spell-btn-submit" onclick="r3Submit()">提交</button>
+    <div class="spell-feedback" id="r3Feedback"></div>
+  </div>
+</div>
+
+<!-- REPORT -->
+<div id="reportScreen" class="screen">
+  <div class="report-card fade-in">
+    <div class="report-title">🏆 冒险完成</div>
+    <div class="report-stars" id="reportStars"></div>
+    <div class="report-stats">
+      <div class="stat-box">
+        <div class="stat-num" id="statR1">-</div>
+        <div class="stat-label">第一关得分</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num" id="statR2">-</div>
+        <div class="stat-label">第二关得分</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num" id="statR3">-</div>
+        <div class="stat-label">第三关得分</div>
+      </div>
+    </div>
+    <div class="report-detail" id="reportDetail"></div>
+    <div class="section-title">📋 需要重点复习的词汇</div>
+    <div class="word-review-grid" id="reportHardWords"></div>
+    <div class="section-title">📋 全部词汇回顾</div>
+    <div class="word-review-grid" id="reportAllWords"></div>
+    <div class="report-actions" style="margin-top:30px;">
+      <button class="btn-secondary" onclick="retryR1Errors()">🔁 重练第一轮错题</button>
+      <button class="btn-secondary" onclick="retryR3Errors()">🔁 重练第三轮错题</button>
+      <button class="btn-start" onclick="location.reload()">🔄 重新开始</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==================== DATA ====================
+const ALL_WORDS = [
+  { id: 1, word: 'happen', pos: 'v.', mean: '发生' },
+  { id: 2, word: 'clothes', pos: 'n.', mean: '衣服' },
+  { id: 3, word: 'cloth', pos: 'n.', mean: '布；布料' },
+  { id: 4, word: 'wear', pos: 'v.', mean: '穿；戴' },
+  { id: 5, word: 'buy', pos: 'v.', mean: '买' },
+  { id: 6, word: 'own', pos: 'adj.', mean: '自己的' },
+  { id: 7, word: 'business', pos: 'n.', mean: '生意；商业' },
+  { id: 8, word: 'tower', pos: 'n.', mean: '塔' },
+  { id: 9, word: 'clothing', pos: 'n.', mean: '服装' },
+  { id: 10, word: 'lamp', pos: 'n.', mean: '灯' },
+  { id: 11, word: 'design', pos: 'v.', mean: '设计' },
+  { id: 12, word: 'equipment', pos: 'n.', mean: '设备；器材' },
+  { id: 13, word: 'material', pos: 'n.', mean: '材料；原料' },
+  { id: 14, word: 'sew', pos: 'v.', mean: '缝；缝纫' },
+  { id: 15, word: 'successful', pos: 'adj.', mean: '成功的' },
+  { id: 16, word: 'company', pos: 'n.', mean: '公司' },
+  { id: 17, word: 'plan', pos: 'v.', mean: '计划；打算' },
+  { id: 18, word: 'before', pos: 'prep.', mean: '在……之前' },
+  { id: 19, word: 'tool', pos: 'n.', mean: '工具' },
+  { id: 20, word: 'machine', pos: 'n.', mean: '机器' },
+  { id: 21, word: 'repair', pos: 'v.', mean: '修理；修补' },
+  { id: 22, word: 'needle', pos: 'n.', mean: '针' },
+  { id: 23, word: 'thread', pos: 'n.', mean: '线；细线' },
+  { id: 24, word: 'result', pos: 'n.', mean: '结果；成果' }
 ];
 
-        // 游戏状态
-        const gameState = {
-            currentLevel: 1,
-            unlockedLevels: 1,
-            levelsCompleted: [false, false, false, false, false], // 索引0不使用
-            level1: {
-                currentWords: [],
-                currentMeanings: [],
-                matchedPairs: 0,
-                totalWords: wordList.length,
-                errors: 0,
-                selectedWord: null,
-                selectedMeaning: null
-            },
-            level2: {
-                currentWordIndex: 0,
-                completedWords: [],
-                errors: 0,
-                vowelPositions: []
-            },
-            level3: {
-                currentSentenceIndex: 0,
-                foundWords: 0,
-                selectedWord: null,
-                selectedMeaning: null
-            },
-            level4: {
-                currentWordIndex: 0,
-                completedWords: [],
-                errors: 0
-            },
-            level5: {
-                currentSentenceIndex: 0,
-                filledWords: 0,
-                usedWords: []
-            },
-            stats: {
-                startTime: null,
-                totalTime: 0,
-                totalCorrect: 0,
-                totalAttempts: 0,
-                wordStats: {} // 记录每个单词的练习情况
-            }
-        };
+// ==================== STATE ====================
+let state = {
+  r1Group: 0,
+  r1Errors: [],
+  r1ErrorWords: [],
+  r1TotalErrors: 0,
+  r1GroupErrors: [],
+  r2Queue: [],
+  r2Forgotten: [],
+  r2Remembered: [],
+  r2Current: null,
+  r2Timer: null,
+  r2TimeLeft: 10,
+  r2Interval: 4,
+  r2CardClickable: true,
+  r3Index: 0,
+  r3Correct: 0,
+  r3Wrong: 0,
+  r3Attempts: {},      // wordId -> attempt count
+  r3WrongWords: [],    // words with at least 1 wrong attempt
+  r3HardWords: [],     // words with 3 wrong attempts
+  scores: { r1: 0, r2: 0, r3: 0 }
+};
 
-        // 初始化单词统计
-        wordList.forEach(wordObj => {
-            gameState.stats.wordStats[wordObj.word] = {
-                correct: 0,
-                attempts: 0,
-                errors: 0
-            };
-        });
-
-        // DOM元素引用
-        const pages = {
-            welcome: document.getElementById('welcome-page'),
-            level1: document.getElementById('level1-page'),
-            level2: document.getElementById('level2-page'),
-            level3: document.getElementById('level3-page'),
-            level4: document.getElementById('level4-page'),
-            level5: document.getElementById('level5-page'),
-            wordList: document.getElementById('word-list-page'),
-            treasure: document.getElementById('treasure-page'),
-            congratulations: document.getElementById('congratulations-page')
-        };
-
-        // 初始化游戏
-        function initGame() {
-
-// 验证句子函数
-function validateSentences() {
-    const validSentences = [];
-    
-    sentences.forEach(sentence => {
-        const words = sentence.split(' ');
-        let hasTargetWord = false;
-        
-        words.forEach(word => {
-            const cleanWord = word.replace(/[^a-zA-Z]/g, '').toLowerCase();
-            const wordObj = wordList.find(w => w.word.toLowerCase() === cleanWord);
-            
-            if (wordObj) {
-                hasTargetWord = true;
-            }
-        });
-        
-        if (hasTargetWord) {
-            validSentences.push(sentence);
-        } else {
-            console.warn(`句子中没有目标词汇: "${sentence}"`);
-        }
-    });
-    
-    return validSentences;
+// ==================== UTILS ====================
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
 }
 
-// 然后修改 sentences 数组定义后的使用
-// 在 const sentences = [...] 后面添加：
-const validSentences = validateSentences();
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
 
-            // 设置开始时间
-            if (!gameState.stats.startTime) {
-                gameState.stats.startTime = Date.now();
-            }
-            
-            // 从本地存储加载游戏状态
-            loadGameState();
-            
-            // 初始化关卡路径
-            initLevelPath();
-            
-            // 初始化单词列表页面
-            initWordListPage();
-            
-            // 初始化事件监听器
-            initEventListeners();
-            
-            // 更新宝箱图标
-            updateTreasureChest();
-        }
+function createConfetti() {
+  for (let i = 0; i < 50; i++) {
+    const c = document.createElement('div');
+    c.className = 'confetti';
+    c.style.left = Math.random() * 100 + 'vw';
+    c.style.background = ['#f39c12', '#e74c3c', '#2ecc71', '#3498db', '#9b59b6'][Math.floor(Math.random() * 5)];
+    c.style.animationDuration = (2 + Math.random() * 2) + 's';
+    c.style.width = (6 + Math.random() * 8) + 'px';
+    c.style.height = c.style.width;
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 4000);
+  }
+}
 
-        // 从本地存储加载游戏状态
-        function loadGameState() {
-            const savedState = localStorage.getItem('wordExplorerGameState');
-            if (savedState) {
-                const parsed = JSON.parse(savedState);
-                // 合并状态，但保留当前会话的统计开始时间
-                const currentStartTime = gameState.stats.startTime;
-                Object.assign(gameState, parsed);
-                gameState.stats.startTime = currentStartTime;
-            }
-        }
+// ==================== ROUND 1 ====================
+const GROUP_SIZE = 8;
+const GROUPS = [
+  ALL_WORDS.slice(0, 8),
+  ALL_WORDS.slice(8, 16),
+  ALL_WORDS.slice(16, 24)
+];
 
-        // 保存游戏状态到本地存储
-        function saveGameState() {
-            localStorage.setItem('wordExplorerGameState', JSON.stringify(gameState));
-        }
+function startGame() {
+  state = {
+    r1Group: 0, r1Errors: [], r1ErrorWords: [], r1TotalErrors: 0, r1GroupErrors: [],
+    r2Queue: [], r2Forgotten: [], r2Remembered: [], r2Current: null, r2Timer: null, r2TimeLeft: 10, r2Interval: 4, r2CardClickable: true,
+    r3Index: 0, r3Correct: 0, r3Wrong: 0, r3Attempts: {}, r3WrongWords: [], r3HardWords: [],
+    scores: { r1: 0, r2: 0, r3: 0 }
+  };
+  showR1Preview();
+}
 
-        // 初始化关卡路径显示
-        function initLevelPath() {
-            const levelPath = document.getElementById('level-path');
-            levelPath.innerHTML = '';
-            
-            const levelData = [
-                { icon: 'fa-link', name: 'Link Match', desc: '中英文单词匹配' },
-                { icon: 'fa-ear-listen', name: 'Vowel Hunt', desc: '元音字母填空' },
-                { icon: 'fa-search', name: 'Word Detective', desc: '在句子中找单词' },
-                { icon: 'fa-spell-check', name: 'Spelling Bee', desc: '拼写单词' },
-                { icon: 'fa-heart', name: 'Fill the Gap', desc: '句子填空' }
-            ];
-            
-            levelData.forEach((level, index) => {
-                const levelNum = index + 1;
-                let statusClass = '';
-                
-                if (levelNum <= gameState.unlockedLevels) {
-                    if (gameState.levelsCompleted[levelNum]) {
-                        statusClass = 'completed';
-                    } else if (levelNum === gameState.currentLevel) {
-                        statusClass = 'current';
-                    } else {
-                        statusClass = 'unlocked';
-                    }
-                }
-                
-                const levelNode = document.createElement('div');
-                levelNode.className = `level-node ${statusClass}`;
-                levelNode.innerHTML = `
-                    <div class="level-icon">
-                        <i class="fas ${level.icon}"></i>
-                    </div>
-                    <div class="level-info">
-                        <div class="level-name">Level ${levelNum}: ${level.name}</div>
-                        <div class="level-desc">${level.desc}</div>
-                    </div>
-                `;
-                
-                // 添加点击事件，允许点击已解锁的关卡
-                if (statusClass !== '') {
-                    levelNode.addEventListener('click', () => {
-                        if (levelNum <= gameState.unlockedLevels) {
-                            gameState.currentLevel = levelNum;
-                            showLevel(levelNum);
-                        }
-                    });
-                    levelNode.style.cursor = 'pointer';
-                }
-                
-                levelPath.appendChild(levelNode);
-            });
-        }
+function showR1Preview() {
+  const group = GROUPS[state.r1Group];
+  document.getElementById('r1GroupNum').textContent = state.r1Group + 1;
+  document.getElementById('r1PreviewProgress').style.width = ((state.r1Group) / 3 * 100) + '%';
+  const grid = document.getElementById('r1PreviewGrid');
+  grid.innerHTML = '';
+  group.forEach(w => {
+    const card = document.createElement('div');
+    card.className = 'preview-card pop-in';
+    card.innerHTML = `<div class="preview-word">${w.word}</div><div class="preview-pos">${w.pos}</div><div class="preview-mean">${w.mean}</div>`;
+    grid.appendChild(card);
+  });
+  showScreen('r1PreviewScreen');
+}
 
-        // 初始化单词列表页面
-        function initWordListPage() {
-            const wordsGrid = document.getElementById('words-grid');
-            wordsGrid.innerHTML = '';
-            
-            wordList.forEach(wordObj => {
-                const wordItem = document.createElement('div');
-                wordItem.className = 'word-item';
-                wordItem.innerHTML = `
-                    <div class="word-text">${wordObj.word}</div>
-                    <div class="word-meaning">${wordObj.partOfSpeech} ${wordObj.meaning}</div>
-                `;
-                wordsGrid.appendChild(wordItem);
-            });
-        }
+function startR1Match() {
+  const group = GROUPS[state.r1Group];
+  state.r1GroupErrors = [];
+  document.getElementById('r1MatchGroupNum').textContent = state.r1Group + 1;
+  document.getElementById('r1MatchedCount').textContent = '0';
+  document.getElementById('r1MatchProgress').style.width = ((state.r1Group) / 3 * 100) + '%';
+  document.getElementById('r1Feedback').textContent = '';
+  document.getElementById('r1Feedback').className = 'match-feedback';
 
-        // 初始化事件监听器
-        function initEventListeners() {
-            // 欢迎页面按钮
-            document.getElementById('play-btn').addEventListener('click', () => {
-                showLevel(gameState.currentLevel);
-            });
-            
-            document.getElementById('word-list-btn').addEventListener('click', () => {
-                showPage('wordList');
-            });
-            
-            document.getElementById('chest-icon').addEventListener('click', () => {
-                updateStats();
-                showPage('treasure');
-            });
-            
-            // 关卡1: 单词连连看
-            document.getElementById('level1-back').addEventListener('click', () => showPage('welcome'));
-            document.getElementById('level1-next').addEventListener('click', nextLevel1Set);
-            
-            // 关卡2: 元音填空
-            document.getElementById('level2-back').addEventListener('click', () => showPage('welcome'));
-            document.getElementById('level2-check').addEventListener('click', checkLevel2Answer);
-            
-            // 关卡3: 熟词大调查
-            document.getElementById('level3-back').addEventListener('click', () => showPage('welcome'));
-            document.getElementById('level3-next').addEventListener('click', nextLevel3Sentence);
-            
-            // 关卡4: 拼写
-            document.getElementById('level4-back').addEventListener('click', () => showPage('welcome'));
-            document.getElementById('level4-check').addEventListener('click', checkLevel4Answer);
-            
-            // 关卡5: 填空
-            document.getElementById('level5-back').addEventListener('click', () => showPage('welcome'));
-            document.getElementById('level5-check').addEventListener('click', checkLevel5Answer);
-            
-            // 单词列表和宝箱页面返回按钮
-            document.getElementById('back-to-welcome').addEventListener('click', () => showPage('welcome'));
-            document.getElementById('back-to-welcome-2').addEventListener('click', () => showPage('welcome'));
-            
-            // 通关页面按钮
-            document.getElementById('view-treasure').addEventListener('click', () => {
-                updateStats();
-                showPage('treasure');
-            });
-            
-            document.getElementById('play-again').addEventListener('click', () => {
-                // 重置游戏状态
-                gameState.levelsCompleted = [false, false, false, false, false];
-                gameState.unlockedLevels = 1;
-                gameState.currentLevel = 1;
-                
-                // 重置关卡1
-                gameState.level1.matchedPairs = 0;
-                gameState.level1.errors = 0;
-                gameState.level1.selectedWord = null;
-                gameState.level1.selectedMeaning = null;
-                
-                // 重置关卡2
-                gameState.level2.currentWordIndex = 0;
-                gameState.level2.completedWords = [];
-                gameState.level2.errors = 0;
-                gameState.level2.vowelPositions = [];
-                
-                // 重置关卡3
-                gameState.level3.currentSentenceIndex = 0;
-                gameState.level3.foundWords = 0;
-                gameState.level3.selectedWord = null;
-                gameState.level3.selectedMeaning = null;
-                
-                // 重置关卡4
-                gameState.level4.currentWordIndex = 0;
-                gameState.level4.completedWords = [];
-                gameState.level4.errors = 0;
-                
-                // 重置关卡5
-                gameState.level5.currentSentenceIndex = 0;
-                gameState.level5.filledWords = 0;
-                gameState.level5.usedWords = [];
-                
-                // 更新显示
-                initLevelPath();
-                updateTreasureChest();
-                showPage('welcome');
-                saveGameState();
-            });
-            
-            // 拼写输入框事件
-            document.getElementById('spelling-input').addEventListener('input', function() {
-                this.value = this.value.toLowerCase();
-            });
-            
-            // 虚拟键盘输入
-            document.addEventListener('click', function(e) {
-                if (e.target.classList.contains('key')) {
-                    const key = e.target.textContent;
-                    const input = document.getElementById('spelling-input');
-                    
-                    if (key === '⌫') {
-                        // 删除键
-                        input.value = input.value.slice(0, -1);
-                    } else if (key === '⏎') {
-                        // 回车键
-                        checkLevel4Answer();
-                    } else {
-                        // 字母键
-                        input.value += key.toLowerCase();
-                    }
-                    input.focus();
-                }
-            });
-            
-            // 初始化游戏
-            initGame();
-        }
+  const enBtns = shuffle(group.map(w => ({ ...w, type: 'en' })));
+  const cnBtns = shuffle(group.map(w => ({ ...w, type: 'cn' })));
 
-        // 显示指定页面
-        function showPage(pageName) {
-            // 隐藏所有页面
-            Object.values(pages).forEach(page => {
-                page.classList.remove('active');
-            });
-            
-            // 显示指定页面
-            pages[pageName].classList.add('active');
-            
-            // 如果显示的是游戏关卡，初始化该关卡
-            if (pageName === 'level1') {
-                initLevel1();
-            } else if (pageName === 'level2') {
-                initLevel2();
-            } else if (pageName === 'level3') {
-                initLevel3();
-            } else if (pageName === 'level4') {
-                initLevel4();
-            } else if (pageName === 'level5') {
-                initLevel5();
-            } else if (pageName === 'treasure') {
-                updateStats();
-            }
-        }
+  const area = document.getElementById('r1MatchArea');
+  area.innerHTML = '';
 
-        // 显示指定关卡
-        function showLevel(levelNum) {
-            gameState.currentLevel = levelNum;
-            showPage(`level${levelNum}`);
-        }
+  const leftCol = document.createElement('div');
+  leftCol.className = 'match-column';
+  const rightCol = document.createElement('div');
+  rightCol.className = 'match-column';
 
-        // 更新宝箱图标状态
-        function updateTreasureChest() {
-            const chestIcon = document.getElementById('chest-icon');
-            const chestText = document.querySelector('.chest-text');
-            
-            const allCompleted = gameState.levelsCompleted.every((completed, index) => index === 0 || completed);
-            
-            if (allCompleted) {
-                chestIcon.innerHTML = '<i class="fas fa-box-open"></i>';
-                chestIcon.style.color = '#FFC107';
-                chestText.textContent = '所有关卡已完成！点击查看宝箱！';
-            } else {
-                chestIcon.innerHTML = '<i class="fas fa-box"></i>';
-                chestIcon.style.color = '#FFC107';
-                chestText.textContent = '完成所有关卡解锁宝箱奖励！';
-            }
-        }
+  let selectedEn = null;
+  let selectedCn = null;
+  let matchedCount = 0;
 
-        // 更新统计信息
-        function updateStats() {
-            // 计算总用时
-            if (gameState.stats.startTime) {
-                const elapsed = Math.floor((Date.now() - gameState.stats.startTime) / 1000);
-                const minutes = Math.floor(elapsed / 60);
-                const seconds = elapsed % 60;
-                document.getElementById('total-time').textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
-            }
-            
-            // 计算总正确次数和尝试次数
-            let totalCorrect = 0;
-            let totalAttempts = 0;
-            
-            Object.values(gameState.stats.wordStats).forEach(stat => {
-                totalCorrect += stat.correct;
-                totalAttempts += stat.attempts;
-            });
-            
-            gameState.stats.totalCorrect = totalCorrect;
-            gameState.stats.totalAttempts = totalAttempts;
-            
-            document.getElementById('total-correct').textContent = totalCorrect;
-            document.getElementById('total-attempts').textContent = totalAttempts;
-            
-            // 计算正确率
-            const accuracyRate = totalAttempts > 0 ? Math.round((totalCorrect / totalAttempts) * 100) : 0;
-            document.getElementById('accuracy-rate').textContent = `${accuracyRate}%`;
-            
-            // 找出正确率最高的3个单词
-            const wordStatsArray = Object.entries(gameState.stats.wordStats)
-                .map(([word, stats]) => ({
-                    word,
-                    accuracy: stats.attempts > 0 ? stats.correct / stats.attempts : 0
-                }))
-                .sort((a, b) => b.accuracy - a.accuracy)
-                .slice(0, 3);
-            
-            const bestWordsList = document.getElementById('best-words-list');
-            bestWordsList.innerHTML = '';
-            
-            wordStatsArray.forEach(item => {
-                const wordItem = document.createElement('div');
-                wordItem.className = 'word-list-item';
-                wordItem.innerHTML = `
-                    <span>${item.word}</span>
-                    <span>${Math.round(item.accuracy * 100)}%</span>
-                `;
-                bestWordsList.appendChild(wordItem);
-            });
-            
-            // 找出错误次数最多的5个单词
-            const errorWordsArray = Object.entries(gameState.stats.wordStats)
-                .map(([word, stats]) => ({
-                    word,
-                    errors: stats.errors
-                }))
-                .sort((a, b) => b.errors - a.errors)
-                .slice(0, 5);
-            
-            const practiceWordsList = document.getElementById('practice-words-list');
-            practiceWordsList.innerHTML = '';
-            
-            errorWordsArray.forEach(item => {
-                const wordItem = document.createElement('div');
-                wordItem.className = 'word-list-item';
-                wordItem.innerHTML = `
-                    <span>${item.word}</span>
-                    <span>${item.errors} 次错误</span>
-                `;
-                practiceWordsList.appendChild(wordItem);
-            });
-            
-            // 保存状态
-            saveGameState();
-        }
-
-        // 更新单词统计
-        function updateWordStats(word, isCorrect) {
-            if (!gameState.stats.wordStats[word]) {
-                gameState.stats.wordStats[word] = {
-                    correct: 0,
-                    attempts: 0,
-                    errors: 0
-                };
-            }
-            
-            gameState.stats.wordStats[word].attempts++;
-            
-            if (isCorrect) {
-                gameState.stats.wordStats[word].correct++;
-            } else {
-                gameState.stats.wordStats[word].errors++;
-            }
-            
-            saveGameState();
-        }
-
-        // 检查是否所有关卡都已完成
-        function checkAllLevelsCompleted() {
-            return gameState.levelsCompleted.every((completed, index) => index === 0 || completed);
-        }
-
-        // 通关所有关卡
-        function completeAllLevels() {
-            if (checkAllLevelsCompleted() && !gameState.allCompleted) {
-                gameState.allCompleted = true;
-                updateStats();
-                showPage('congratulations');
-            }
-        }
-
-        // 辅助函数：打乱数组
-        function shuffleArray(array) {
-            for (let i = array.length - 1; i > 0; i--) {
-                const j = Math.floor(Math.random() * (i + 1));
-                [array[i], array[j]] = [array[j], array[i]];
-            }
-            return array;
-        }
-
-        // 关卡1: 单词连连看初始化
-        function initLevel1() {
-            const totalWords = document.getElementById('total-words');
-            const matchedCount = document.getElementById('matched-count');
-            const errorCount = document.getElementById('error-count');
-            const progressBar = document.getElementById('level1-progress');
-            
-            totalWords.textContent = wordList.length;
-            matchedCount.textContent = gameState.level1.matchedPairs;
-            errorCount.textContent = gameState.level1.errors;
-            
-            const progress = (gameState.level1.matchedPairs / wordList.length) * 100;
-            progressBar.style.width = `${progress}%`;
-            
-            // 重置选择
-            gameState.level1.selectedWord = null;
-            gameState.level1.selectedMeaning = null;
-            
-            // 准备当前组的单词
-            prepareLevel1Words();
-            
-            // 显示下一组按钮的状态
-            const nextBtn = document.getElementById('level1-next');
-            if (gameState.level1.matchedPairs >= wordList.length) {
-                nextBtn.textContent = '完成关卡!';
-                nextBtn.classList.remove('btn-primary');
-                nextBtn.classList.add('btn-success');
-            } else {
-                nextBtn.style.display = 'none';
-            }
-        }
-
-        // 准备关卡1的单词
-        function prepareLevel1Words() {
-            const matchContainer = document.getElementById('match-container');
-            matchContainer.innerHTML = '';
-            
-            // 获取尚未匹配的单词
-            const unmatchedWords = wordList.filter((_, index) => 
-                !gameState.level1.completedWords || !gameState.level1.completedWords.includes(index)
-            );
-            
-            // 如果所有单词都已完成，显示通关消息
-            if (unmatchedWords.length === 0) {
-                completeLevel1();
-                return;
-            }
-            
-            // 选择最多5个未完成的单词
-            const wordCount = Math.min(5, unmatchedWords.length);
-            const selectedWords = [];
-            const selectedMeanings = [];
-            
-            // 随机选择单词
-            for (let i = 0; i < wordCount; i++) {
-                const randomIndex = Math.floor(Math.random() * unmatchedWords.length);
-                const wordObj = unmatchedWords[randomIndex];
-                
-                selectedWords.push({
-                    word: wordObj.word,
-                    index: wordList.findIndex(w => w.word === wordObj.word)
-                });
-                
-                selectedMeanings.push({
-                    meaning: wordObj.meaning,
-                    index: wordList.findIndex(w => w.word === wordObj.word)
-                });
-                
-                // 从待选列表中移除已选单词
-                unmatchedWords.splice(randomIndex, 1);
-            }
-            
-            // 保存当前组的单词
-            gameState.level1.currentWords = [...selectedWords];
-            gameState.level1.currentMeanings = [...selectedMeanings];
-            
-            // 打乱中文意思的顺序
-            shuffleArray(gameState.level1.currentMeanings);
-            
-            // 创建单词卡片
-            gameState.level1.currentWords.forEach(wordObj => {
-                const wordCard = document.createElement('div');
-                wordCard.className = 'word-card';
-                wordCard.textContent = wordObj.word;
-                wordCard.dataset.index = wordObj.index;
-                
-                wordCard.addEventListener('click', () => {
-                    // 如果已经匹配，不做任何事
-                    if (wordCard.classList.contains('matched')) return;
-                    
-                    // 如果已经选择了一个单词，取消选择
-                    if (gameState.level1.selectedWord === wordCard) {
-                        wordCard.classList.remove('selected');
-                        gameState.level1.selectedWord = null;
-                        return;
-                    }
-                    
-                    // 取消之前选择的单词
-                    if (gameState.level1.selectedWord) {
-                        gameState.level1.selectedWord.classList.remove('selected');
-                    }
-                    
-                    // 选择当前单词
-                    wordCard.classList.add('selected');
-                    gameState.level1.selectedWord = wordCard;
-                    
-                    // 如果已经选择了一个意思，尝试匹配
-                    if (gameState.level1.selectedMeaning) {
-                        checkLevel1Match();
-                    }
-                });
-                
-                matchContainer.appendChild(wordCard);
-            });
-            
-            // 创建意思卡片
-            gameState.level1.currentMeanings.forEach(meaningObj => {
-                const meaningCard = document.createElement('div');
-                meaningCard.className = 'meaning-card';
-                meaningCard.textContent = meaningObj.meaning;
-                meaningCard.dataset.index = meaningObj.index;
-                
-                meaningCard.addEventListener('click', () => {
-                    // 如果已经匹配，不做任何事
-                    if (meaningCard.classList.contains('matched')) return;
-                    
-                    // 如果已经选择了一个意思，取消选择
-                    if (gameState.level1.selectedMeaning === meaningCard) {
-                        meaningCard.classList.remove('selected');
-                        gameState.level1.selectedMeaning = null;
-                        return;
-                    }
-                    
-                    // 取消之前选择的意思
-                    if (gameState.level1.selectedMeaning) {
-                        gameState.level1.selectedMeaning.classList.remove('selected');
-                    }
-                    
-                    // 选择当前意思
-                    meaningCard.classList.add('selected');
-                    gameState.level1.selectedMeaning = meaningCard;
-                    
-                    // 如果已经选择了一个单词，尝试匹配
-                    if (gameState.level1.selectedWord) {
-                        checkLevel1Match();
-                    }
-                });
-                
-                matchContainer.appendChild(meaningCard);
-            });
-        }
-
-        // 检查关卡1的匹配
-        function checkLevel1Match() {
-            const wordCard = gameState.level1.selectedWord;
-            const meaningCard = gameState.level1.selectedMeaning;
-            
-            if (!wordCard || !meaningCard) return;
-            
-            const wordIndex = parseInt(wordCard.dataset.index);
-            const meaningIndex = parseInt(meaningCard.dataset.index);
-            
-            // 更新尝试次数
-            gameState.stats.totalAttempts++;
-            
-            // 修改 checkLevel1Match 函数中的匹配正确部分
-if (wordIndex === meaningIndex) {
-    // 匹配正确
-    wordCard.classList.remove('selected');
-    meaningCard.classList.remove('selected');
-    wordCard.classList.add('matched');
-    meaningCard.classList.add('matched');
-    
-    // 重要：立即清除选中的状态
-    gameState.level1.selectedWord = null;
-    gameState.level1.selectedMeaning = null;
-    
-    // 更新统计
-    gameState.level1.matchedPairs++;
-    updateWordStats(wordList[wordIndex].word, true);
-    
-    // 将单词标记为已完成
-    if (!gameState.level1.completedWords) {
-        gameState.level1.completedWords = [];
-    }
-    if (!gameState.level1.completedWords.includes(wordIndex)) {
-        gameState.level1.completedWords.push(wordIndex);
-    }
-    
-    // 更新显示
-    document.getElementById('matched-count').textContent = gameState.level1.matchedPairs;
-    const progress = (gameState.level1.matchedPairs / wordList.length) * 100;
-    document.getElementById('level1-progress').style.width = `${progress}%`;
-    
-    // 检查是否完成所有单词
-    if (gameState.level1.matchedPairs >= wordList.length) {
-        completeLevel1();
+  function checkMatch() {
+    if (!selectedEn || !selectedCn) return;
+    if (selectedEn.dataset.id === selectedCn.dataset.id) {
+      selectedEn.classList.add('matched');
+      selectedCn.classList.add('matched');
+      selectedEn = null;
+      selectedCn = null;
+      matchedCount++;
+      document.getElementById('r1MatchedCount').textContent = matchedCount;
+      document.getElementById('r1Feedback').textContent = '✅ 匹配正确！';
+      document.getElementById('r1Feedback').className = 'match-feedback correct';
+      if (matchedCount === group.length) {
+        setTimeout(() => {
+          state.r1Errors.push(...state.r1GroupErrors);
+          state.r1Group++;
+          if (state.r1Group < 3) {
+            showR1Preview();
+          } else {
+            showR1ErrorReview();
+          }
+        }, 800);
+      }
     } else {
-        // 检查当前组是否全部匹配完成
-        const allMatched = Array.from(document.querySelectorAll('.word-card, .meaning-card'))
-            .every(card => card.classList.contains('matched'));
-        
-        if (allMatched) {
-            document.getElementById('level1-next').style.display = 'flex';
-        }
+      const enBtn = selectedEn;
+      const cnBtn = selectedCn;
+      enBtn.classList.add('wrong');
+      cnBtn.classList.add('wrong');
+      document.getElementById('r1Feedback').textContent = '❌ 不匹配，请重试！';
+      document.getElementById('r1Feedback').className = 'match-feedback wrong';
+      const errWord = ALL_WORDS.find(w => w.id == enBtn.dataset.id);
+      if (!state.r1GroupErrors.find(e => e.id === errWord.id)) {
+        state.r1GroupErrors.push(errWord);
+      }
+      setTimeout(() => {
+        enBtn.classList.remove('wrong', 'selected');
+        cnBtn.classList.remove('wrong', 'selected');
+        selectedEn = null;
+        selectedCn = null;
+        document.getElementById('r1Feedback').textContent = '';
+      }, 600);
     }
-             } else {
-                // 匹配错误
-                wordCard.classList.add('error');
-                meaningCard.classList.add('error');
-                
-                // 更新错误计数
-                gameState.level1.errors++;
-                document.getElementById('error-count').textContent = gameState.level1.errors;
-                
-                // 更新单词统计
-                updateWordStats(wordList[wordIndex].word, false);
-                updateWordStats(wordList[meaningIndex].word, false);
-                
-                // 重置选择
-                setTimeout(() => {
-                    wordCard.classList.remove('selected', 'error');
-                    meaningCard.classList.remove('selected', 'error');
-                    gameState.level1.selectedWord = null;
-                    gameState.level1.selectedMeaning = null;
-                }, 1000);
-            }
-        }
+  }
 
-        // 关卡1下一组
-        function nextLevel1Set() {
-            prepareLevel1Words();
-            document.getElementById('level1-next').style.display = 'none';
-        }
+  enBtns.forEach(w => {
+    const btn = document.createElement('button');
+    btn.className = 'match-btn';
+    btn.textContent = w.word;
+    btn.dataset.id = w.id;
+    btn.dataset.type = 'en';
+    btn.onclick = function() {
+      if (btn.classList.contains('matched')) return;
+      if (selectedEn) selectedEn.classList.remove('selected');
+      btn.classList.add('selected');
+      selectedEn = btn;
+      checkMatch();
+    };
+    leftCol.appendChild(btn);
+  });
 
-        // 完成关卡1
-        function completeLevel1() {
-            gameState.levelsCompleted[1] = true;
-            if (gameState.unlockedLevels < 2) {
-                gameState.unlockedLevels = 2;
-            }
-            initLevelPath();
-            updateTreasureChest();
-            
-            // 显示祝贺消息
-            setTimeout(() => {
-                alert('Congratulations! 🎉 你已成功完成单词连连看关卡！');
-                showPage('welcome');
-            }, 500);
-            
-            saveGameState();
-        }
+  cnBtns.forEach(w => {
+    const btn = document.createElement('button');
+    btn.className = 'match-btn';
+    btn.textContent = w.mean;
+    btn.dataset.id = w.id;
+    btn.dataset.type = 'cn';
+    btn.onclick = function() {
+      if (btn.classList.contains('matched')) return;
+      if (selectedCn) selectedCn.classList.remove('selected');
+      btn.classList.add('selected');
+      selectedCn = btn;
+      checkMatch();
+    };
+    rightCol.appendChild(btn);
+  });
 
-        // 关卡2: 元音填空初始化
-        function initLevel2() {
-            // 重置当前单词索引
-            if (gameState.level2.completedWords.length >= wordList.length) {
-                gameState.level2.currentWordIndex = 0;
-                gameState.level2.completedWords = [];
-            }
-            
-            // 获取下一个未完成的单词
-            let nextWordIndex = -1;
-            for (let i = 0; i < wordList.length; i++) {
-                if (!gameState.level2.completedWords.includes(i)) {
-                    nextWordIndex = i;
-                    break;
-                }
-            }
-            
-            // 如果所有单词都已完成，重新开始
-            if (nextWordIndex === -1) {
-                gameState.level2.completedWords = [];
-                nextWordIndex = 0;
-            }
-            
-            gameState.level2.currentWordIndex = nextWordIndex;
-            
-            // 更新显示
-            updateLevel2Display();
-            
-            // 初始化元音字母
-            initVowelLetters();
-        }
+  area.appendChild(leftCol);
+  area.appendChild(rightCol);
+  showScreen('r1MatchScreen');
+}
 
-        // 更新关卡2显示
-        function updateLevel2Display() {
-            const wordObj = wordList[gameState.level2.currentWordIndex];
-            
-            // 更新进度
-            document.getElementById('level2-progress-text').textContent = gameState.level2.completedWords.length;
-            document.getElementById('level2-total').textContent = wordList.length;
-            document.getElementById('level2-remaining').textContent = wordList.length - gameState.level2.completedWords.length;
-            
-            const progress = (gameState.level2.completedWords.length / wordList.length) * 100;
-            document.getElementById('level2-progress').style.width = `${progress}%`;
-            
-            // 显示单词
-            const wordDisplay = document.getElementById('vowel-word-display');
-            wordDisplay.innerHTML = '';
-            
-            // 找到元音字母的位置
-            const vowels = ['a', 'e', 'i', 'o', 'u'];
-            const word = wordObj.word.toLowerCase();
-            const vowelPositions = [];
-            
-            for (let i = 0; i < word.length; i++) {
-                if (vowels.includes(word[i])) {
-                    vowelPositions.push(i);
-                }
-            }
-            
-            gameState.level2.vowelPositions = vowelPositions;
-            
-            // 创建单词显示，元音字母用下划线表示
-            for (let i = 0; i < word.length; i++) {
-                const charSpan = document.createElement('span');
-                
-                if (vowelPositions.includes(i)) {
-                    // 元音字母位置显示为空白
-                    const blank = document.createElement('span');
-                    blank.className = 'blank-space';
-                    blank.dataset.index = i;
-                    blank.dataset.correct = word[i];
-                    blank.textContent = '';
-                    wordDisplay.appendChild(blank);
-                } else {
-                    // 非元音字母正常显示
-                    charSpan.textContent = word[i];
-                    wordDisplay.appendChild(charSpan);
-                }
-                
-                // 添加空格
-                if (i < word.length - 1) {
-                    wordDisplay.appendChild(document.createTextNode(' '));
-                }
-            }
-            
-            // 添加中文意思提示
-            const meaningDiv = document.createElement('div');
-            meaningDiv.style.marginTop = '15px';
-            meaningDiv.style.fontSize = '1.2rem';
-            meaningDiv.style.color = 'var(--gray)';
-            meaningDiv.textContent = `(${wordObj.partOfSpeech} ${wordObj.meaning})`;
-            wordDisplay.appendChild(meaningDiv);
-            
-            // 重置检查按钮
-            document.getElementById('level2-check').disabled = true;
-        }
+function showR1ErrorReview() {
+  const errors = state.r1Errors;
+  state.r1TotalErrors = errors.length;
+  document.getElementById('r1ErrorCount').textContent = errors.length;
+  const list = document.getElementById('r1ErrorList');
+  list.innerHTML = '';
+  if (errors.length === 0) {
+    list.innerHTML = '<div style="color:var(--green); font-size:18px;">🎉 太棒了！全部正确，无错题！</div>';
+    setTimeout(() => startR2(), 1500);
+    return;
+  }
+  errors.forEach(w => {
+    const tag = document.createElement('span');
+    tag.className = 'error-tag';
+    tag.textContent = `${w.word} — ${w.mean}`;
+    list.appendChild(tag);
+  });
+  showScreen('r1ErrorScreen');
+}
 
-        // 初始化元音字母
-        function initVowelLetters() {
-            const vowelContainer = document.getElementById('vowel-container');
-            vowelContainer.innerHTML = '';
-            
-            const vowels = ['a', 'e', 'i', 'o', 'u'];
-            
-            vowels.forEach(vowel => {
-                const vowelElement = document.createElement('div');
-                vowelElement.className = 'vowel-letter';
-                vowelElement.textContent = vowel;
-                vowelElement.draggable = true;
-                vowelElement.dataset.vowel = vowel;
-                
-                vowelElement.addEventListener('dragstart', (e) => {
-                    e.dataTransfer.setData('text/plain', vowel);
-                    vowelElement.classList.add('dragging');
-                });
-                
-                vowelElement.addEventListener('dragend', () => {
-                    vowelElement.classList.remove('dragging');
-                });
-                
-                vowelContainer.appendChild(vowelElement);
-            });
-            
-            // 为空白处添加拖放事件
-            const blankSpaces = document.querySelectorAll('.blank-space');
-            blankSpaces.forEach(blank => {
-                blank.addEventListener('dragover', (e) => {
-                    e.preventDefault();
-                });
-                
-                blank.addEventListener('drop', (e) => {
-                    e.preventDefault();
-                    const vowel = e.dataTransfer.getData('text/plain');
-                    
-                    if (vowel) {
-                        blank.textContent = vowel;
-                        
-                        // 检查是否所有空白都已填充
-                        const allFilled = Array.from(document.querySelectorAll('.blank-space'))
-                            .every(b => b.textContent.trim() !== '');
-                        
-                        document.getElementById('level2-check').disabled = !allFilled;
-                    }
-                });
-                
-                // 点击也可以清除内容
-                blank.addEventListener('click', () => {
-                    blank.textContent = '';
-                    document.getElementById('level2-check').disabled = true;
-                });
-            });
-        }
+function startR1ErrorMatch() {
+  const errors = state.r1Errors;
+  if (errors.length === 0) {
+    startR2();
+    return;
+  }
+  state.r1ErrorWords = [...errors];
+  document.getElementById('r1ErrorRemaining').textContent = errors.length;
+  document.getElementById('r1ErrorProgress').style.width = '0%';
+  document.getElementById('r1ErrorFeedback').textContent = '';
+  document.getElementById('r1ErrorFeedback').className = 'match-feedback';
 
-        // 检查关卡2答案
-        function checkLevel2Answer() {
-            const wordObj = wordList[gameState.level2.currentWordIndex];
-            const blanks = document.querySelectorAll('.blank-space');
-            let allCorrect = true;
-            
-            // 更新尝试次数
-            gameState.stats.totalAttempts++;
-            
-            blanks.forEach(blank => {
-                const userInput = blank.textContent.trim().toLowerCase();
-                const correctAnswer = blank.dataset.correct.toLowerCase();
-                
-                if (userInput === correctAnswer) {
-                    blank.style.color = 'var(--success)';
-                    blank.style.borderBottomColor = 'var(--success)';
-                } else {
-                    blank.style.color = 'var(--error)';
-                    blank.style.borderBottomColor = 'var(--error)';
-                    allCorrect = false;
-                }
-            });
-            
-            if (allCorrect) {
-                // 答案正确
-                gameState.level2.completedWords.push(gameState.level2.currentWordIndex);
-                updateWordStats(wordObj.word, true);
-                
-                // 检查是否完成所有单词
-                if (gameState.level2.completedWords.length >= wordList.length) {
-                    completeLevel2();
-                } else {
-                    // 延迟后进入下一个单词
-                    setTimeout(() => {
-                        initLevel2();
-                    }, 1500);
-                }
-            } else {
-                // 答案错误
-                gameState.level2.errors++;
-                updateWordStats(wordObj.word, false);
-                
-                // 显示正确答案
-                setTimeout(() => {
-                    blanks.forEach(blank => {
-                        const correctAnswer = blank.dataset.correct.toLowerCase();
-                        blank.textContent = correctAnswer;
-                        blank.style.color = 'var(--error)';
-                    });
-                    
-                    // 延迟后进入下一个单词
-                    setTimeout(() => {
-                        initLevel2();
-                    }, 2000);
-                }, 1500);
-            }
-            
-            saveGameState();
-        }
+  const enBtns = shuffle(errors.map(w => ({ ...w, type: 'en' })));
+  const cnBtns = shuffle(errors.map(w => ({ ...w, type: 'cn' })));
 
-        // 完成关卡2
-        function completeLevel2() {
-            gameState.levelsCompleted[2] = true;
-            if (gameState.unlockedLevels < 3) {
-                gameState.unlockedLevels = 3;
-            }
-            initLevelPath();
-            updateTreasureChest();
-            
-            // 显示祝贺消息
-            setTimeout(() => {
-                alert('Excellent! 🎉 你已成功完成元音填空关卡！');
-                showPage('welcome');
-            }, 500);
-            
-            saveGameState();
-        }
+  const area = document.getElementById('r1ErrorMatchArea');
+  area.innerHTML = '';
 
-        // 关卡3: 熟词大调查初始化
-        function initLevel3() {
-            // 如果所有句子都已完成，重新开始
-            if (gameState.level3.foundWords >= sentences.length) {
-                gameState.level3.currentSentenceIndex = 0;
-                gameState.level3.foundWords = 0;
-            }
-            
-            // 更新显示
-            updateLevel3Display();
-        }
+  const leftCol = document.createElement('div');
+  leftCol.className = 'match-column';
+  const rightCol = document.createElement('div');
+  rightCol.className = 'match-column';
 
-        // 更新关卡3显示
-        function updateLevel3Display() {
-            const sentence = sentences[gameState.level3.currentSentenceIndex];
-            
-            // 更新进度
-            document.getElementById('found-count').textContent = gameState.level3.foundWords;
-            document.getElementById('total-targets').textContent = sentences.length;
-            document.getElementById('sentence-index').textContent = gameState.level3.currentSentenceIndex + 1;
-            document.getElementById('total-sentences').textContent = sentences.length;
-            
-            const progress = (gameState.level3.foundWords / sentences.length) * 100;
-            document.getElementById('level3-progress').style.width = `${progress}%`;
-            
-            // 显示句子
-            const sentenceDisplay = document.getElementById('sentence-display');
-            sentenceDisplay.innerHTML = '';
-            
-            // 找出句子中的目标单词
-            const words = sentence.split(' ');
-            const targetWords = [];
-            
-            words.forEach(word => {
-                const cleanWord = word.replace(/[^a-zA-Z]/g, '').toLowerCase();
-                const wordObj = wordList.find(w => w.word.toLowerCase() === cleanWord);
-                
-                if (wordObj) {
-                    targetWords.push({
-                        word: word,
-                        cleanWord: cleanWord,
-                        meaning: wordObj.meaning
-                    });
-                }
-            });
-            
-            // 创建句子显示，目标单词可点击
-            words.forEach((word, index) => {
-                const wordSpan = document.createElement('span');
-                const cleanWord = word.replace(/[^a-zA-Z]/g, '').toLowerCase();
-                const isTarget = targetWords.some(t => t.cleanWord === cleanWord);
-                
-                if (isTarget) {
-                    wordSpan.className = 'sentence-word';
-                    wordSpan.textContent = word;
-                    wordSpan.dataset.word = cleanWord;
-                    wordSpan.dataset.meaning = targetWords.find(t => t.cleanWord === cleanWord).meaning;
-                    
-                    wordSpan.addEventListener('click', () => {
-                        handleWordClick(wordSpan, cleanWord, targetWords);
-                    });
-                } else {
-                    wordSpan.textContent = word;
-                }
-                
-                sentenceDisplay.appendChild(wordSpan);
-                
-                // 添加空格
-                if (index < words.length - 1) {
-        sentenceDisplay.appendChild(document.createTextNode(' '));
+  let selectedEn = null;
+  let selectedCn = null;
+  let matchedCount = 0;
+  let remainingErrors = [...errors];
+
+  function checkMatch() {
+    if (!selectedEn || !selectedCn) return;
+    if (selectedEn.dataset.id === selectedCn.dataset.id) {
+      selectedEn.classList.add('matched');
+      selectedCn.classList.add('matched');
+      const wid = parseInt(selectedEn.dataset.id);
+      remainingErrors = remainingErrors.filter(w => w.id !== wid);
+      selectedEn = null;
+      selectedCn = null;
+      matchedCount++;
+      document.getElementById('r1ErrorRemaining').textContent = remainingErrors.length;
+      document.getElementById('r1ErrorProgress').style.width = ((matchedCount / errors.length) * 100) + '%';
+      document.getElementById('r1ErrorFeedback').textContent = '✅ 匹配正确！';
+      document.getElementById('r1ErrorFeedback').className = 'match-feedback correct';
+      if (matchedCount === errors.length) {
+        setTimeout(() => startR2(), 800);
+      }
+    } else {
+      const enBtn = selectedEn;
+      const cnBtn = selectedCn;
+      enBtn.classList.add('wrong');
+      cnBtn.classList.add('wrong');
+      document.getElementById('r1ErrorFeedback').textContent = '❌ 不匹配，请重试！';
+      document.getElementById('r1ErrorFeedback').className = 'match-feedback wrong';
+      setTimeout(() => {
+        enBtn.classList.remove('wrong', 'selected');
+        cnBtn.classList.remove('wrong', 'selected');
+        selectedEn = null;
+        selectedCn = null;
+        document.getElementById('r1ErrorFeedback').textContent = '';
+      }, 600);
     }
+  }
+
+  enBtns.forEach(w => {
+    const btn = document.createElement('button');
+    btn.className = 'match-btn';
+    btn.textContent = w.word;
+    btn.dataset.id = w.id;
+    btn.onclick = function() {
+      if (btn.classList.contains('matched')) return;
+      if (selectedEn) selectedEn.classList.remove('selected');
+      btn.classList.add('selected');
+      selectedEn = btn;
+      checkMatch();
+    };
+    leftCol.appendChild(btn);
+  });
+
+  cnBtns.forEach(w => {
+    const btn = document.createElement('button');
+    btn.className = 'match-btn';
+    btn.textContent = w.mean;
+    btn.dataset.id = w.id;
+    btn.onclick = function() {
+      if (btn.classList.contains('matched')) return;
+      if (selectedCn) selectedCn.classList.remove('selected');
+      btn.classList.add('selected');
+      selectedCn = btn;
+      checkMatch();
+    };
+    rightCol.appendChild(btn);
+  });
+
+  area.appendChild(leftCol);
+  area.appendChild(rightCol);
+  showScreen('r1ErrorMatchScreen');
+}
+
+// ==================== ROUND 2 ====================
+function updateR2Interval() {
+  state.r2Interval = parseInt(document.getElementById('r2Interval').value);
+}
+
+function startR2() {
+  state.r2Queue = shuffle([...ALL_WORDS]);
+  state.r2Forgotten = [];
+  state.r2Remembered = [];
+  state.r2Current = null;
+  state.r2CardClickable = true;
+  document.getElementById('cardR2').classList.add('unlocked');
+  showR2Card();
+}
+
+function showR2Card() {
+  if (state.r2Queue.length === 0 && state.r2Forgotten.length === 0) {
+    const total = ALL_WORDS.length;
+    const remembered = state.r2Remembered.length;
+    state.scores.r2 = Math.round((remembered / total) * 100);
+    startR3();
+    return;
+  }
+
+  if (state.r2Queue.length === 0) {
+    state.r2Queue = [...state.r2Forgotten];
+    state.r2Forgotten = [];
+  }
+
+  const nextWord = state.r2Queue.shift();
+  state.r2Current = nextWord;
+  state.r2TimeLeft = 10;
+  state.r2CardClickable = true;
+
+  document.getElementById('r2Remaining').textContent = state.r2Queue.length + state.r2Forgotten.length;
+  document.getElementById('r2Remembered').textContent = state.r2Remembered.length;
+  document.getElementById('r2Progress').style.width = ((state.r2Remembered.length / ALL_WORDS.length) * 100) + '%';
+  document.getElementById('r2Word').textContent = nextWord.word;
+  document.getElementById('r2Pos').textContent = nextWord.pos;
+  document.getElementById('r2Answer').classList.remove('show');
+  document.getElementById('r2Buttons').style.display = 'none';
+  document.getElementById('r2Status').textContent = '请看着单词，在10秒内说出词性和词义，然后点击卡片查看答案';
+  document.getElementById('r2Timer').textContent = '10';
+  document.getElementById('r2Timer').classList.remove('warning');
+
+  showScreen('r2Screen');
+
+  if (state.r2Timer) clearInterval(state.r2Timer);
+  state.r2Timer = setInterval(() => {
+    state.r2TimeLeft--;
+    document.getElementById('r2Timer').textContent = state.r2TimeLeft;
+    if (state.r2TimeLeft <= 3) {
+      document.getElementById('r2Timer').classList.add('warning');
+    }
+    if (state.r2TimeLeft <= 0) {
+      clearInterval(state.r2Timer);
+      r2Timeout();
+    }
+  }, 1000);
+
+  // FIX: Remove old onclick and add fresh one each time
+  const card = document.getElementById('r2FlashCard');
+  card.onclick = function() {
+    if (!state.r2CardClickable) return;
+    if (document.getElementById('r2Answer').classList.contains('show')) return;
+    clearInterval(state.r2Timer);
+    state.r2CardClickable = false;
+    document.getElementById('r2Answer').classList.add('show');
+    document.getElementById('r2AnswerText').textContent = `${state.r2Current.pos} ${state.r2Current.mean}`;
+    document.getElementById('r2Buttons').style.display = 'flex';
+    document.getElementById('r2Status').textContent = '请选择：你记住了吗？';
+  };
+}
+
+function r2Timeout() {
+  state.r2CardClickable = false;
+  document.getElementById('r2Answer').classList.add('show');
+  document.getElementById('r2AnswerText').textContent = `${state.r2Current.pos} ${state.r2Current.mean}`;
+  document.getElementById('r2Buttons').style.display = 'flex';
+  document.getElementById('r2Status').textContent = '⏰ 超时！请查看答案并选择';
+}
+
+function r2Mark(remembered) {
+  const word = state.r2Current;
+  if (remembered) {
+    if (!state.r2Remembered.find(w => w.id === word.id)) {
+      state.r2Remembered.push(word);
+    }
+    state.r2Forgotten = state.r2Forgotten.filter(w => w.id !== word.id);
+  } else {
+    if (!state.r2Forgotten.find(w => w.id === word.id)) {
+      state.r2Forgotten.push(word);
+    }
+    state.r2Remembered = state.r2Remembered.filter(w => w.id !== word.id);
+  }
+
+  if (state.r2Forgotten.length > 0 && state.r2Queue.length >= state.r2Interval) {
+    const insertPos = state.r2Interval + Math.floor(Math.random() * 2);
+    if (insertPos < state.r2Queue.length) {
+      const forgotten = state.r2Forgotten.shift();
+      state.r2Queue.splice(insertPos, 0, forgotten);
+    }
+  }
+
+  showR2Card();
+}
+
+// ==================== ROUND 3 ====================
+function startR3() {
+  state.r3Index = 0;
+  state.r3Correct = 0;
+  state.r3Wrong = 0;
+  state.r3Attempts = {};
+  state.r3WrongWords = [];
+  state.r3HardWords = [];
+  document.getElementById('cardR3').classList.add('unlocked');
+  showR3Card();
+}
+
+function showR3Card() {
+  if (state.r3Index >= ALL_WORDS.length) {
+    state.scores.r3 = Math.round((state.r3Correct / ALL_WORDS.length) * 100);
+    showReport();
+    return;
+  }
+
+  const word = ALL_WORDS[state.r3Index];
+  const attempts = state.r3Attempts[word.id] || 0;
+
+  document.getElementById('r3Current').textContent = state.r3Index + 1;
+  document.getElementById('r3Progress').style.width = ((state.r3Index / ALL_WORDS.length) * 100) + '%';
+  document.getElementById('r3Mean').textContent = word.mean;
+  document.getElementById('r3Pos').textContent = `词性：${word.pos}`;
+  document.getElementById('r3Input').value = '';
+  document.getElementById('r3Feedback').textContent = '';
+  document.getElementById('r3Feedback').className = 'spell-feedback';
+
+  // Show attempt dots
+  const dotsContainer = document.getElementById('r3Attempts');
+  dotsContainer.innerHTML = '';
+  for (let i = 0; i < 3; i++) {
+    const dot = document.createElement('span');
+    dot.className = 'attempt-dot';
+    if (i < attempts) dot.classList.add('used');
+    dotsContainer.appendChild(dot);
+  }
+  dotsContainer.appendChild(document.createTextNode(` 已尝试 ${attempts}/3 次`));
+
+  showScreen('r3Screen');
+  setTimeout(() => document.getElementById('r3Input').focus(), 300);
+}
+
+function r3Submit() {
+  const input = document.getElementById('r3Input').value.trim().toLowerCase();
+  const word = ALL_WORDS[state.r3Index];
+  const feedback = document.getElementById('r3Feedback');
+
+  if (!input) {
+    feedback.textContent = '请输入单词！';
+    feedback.className = 'spell-feedback wrong';
+    return;
+  }
+
+  // Track attempts
+  if (!state.r3Attempts[word.id]) state.r3Attempts[word.id] = 0;
+  state.r3Attempts[word.id]++;
+  const attempts = state.r3Attempts[word.id];
+
+  // Update dots
+  const dotsContainer = document.getElementById('r3Attempts');
+  dotsContainer.innerHTML = '';
+  for (let i = 0; i < 3; i++) {
+    const dot = document.createElement('span');
+    dot.className = 'attempt-dot';
+    if (i < attempts) dot.classList.add('used');
+    dotsContainer.appendChild(dot);
+  }
+  dotsContainer.appendChild(document.createTextNode(` 已尝试 ${attempts}/3 次`));
+
+  if (input === word.word.toLowerCase()) {
+    // Correct
+    state.r3Correct++;
+    feedback.textContent = '✅ 拼写正确！';
+    feedback.className = 'spell-feedback correct';
+
+    // If this word was previously wrong, it's now recovered
+    state.r3WrongWords = state.r3WrongWords.filter(w => w.id !== word.id);
+
+    state.r3Index++;
+    setTimeout(() => showR3Card(), 1000);
+  } else {
+    // Wrong
+    if (!state.r3WrongWords.find(w => w.id === word.id)) {
+      state.r3WrongWords.push(word);
+    }
+
+    if (attempts >= 3) {
+      // 3 strikes - mark as hard word
+      state.r3Wrong++;
+      if (!state.r3HardWords.find(w => w.id === word.id)) {
+        state.r3HardWords.push(word);
+      }
+      feedback.textContent = `❌ 正确拼写：${word.word}`;
+      feedback.className = 'spell-feedback wrong';
+      state.r3Index++;
+      setTimeout(() => showR3Card(), 1500);
+    } else {
+      feedback.textContent = `❌ 错误，还有 ${3 - attempts} 次机会`;
+      feedback.className = 'spell-feedback wrong';
+      document.getElementById('r3Input').value = '';
+      document.getElementById('r3Input').focus();
+    }
+  }
+}
+
+document.getElementById('r3Input').addEventListener('keypress', function(e) {
+  if (e.key === 'Enter') r3Submit();
 });
-            
-            // 重置选择
-            gameState.level3.selectedWord = null;
-            gameState.level3.selectedMeaning = null;
-            
-            // 隐藏意思选项
-            const meaningOptions = document.getElementById('meaning-options');
-            meaningOptions.innerHTML = '';
-            meaningOptions.style.display = 'none';
-            
-            // 禁用下一句按钮
-            document.getElementById('level3-next').disabled = true;
-        }
 
-        // 处理单词点击
-        function handleWordClick(wordSpan, clickedWord, targetWords) {
-            // 如果已经选择了这个单词，取消选择
-            if (wordSpan === gameState.level3.selectedWord) {
-                wordSpan.classList.remove('selected');
-                gameState.level3.selectedWord = null;
-                
-                // 隐藏意思选项
-                const meaningOptions = document.getElementById('meaning-options');
-                meaningOptions.innerHTML = '';
-                meaningOptions.style.display = 'none';
-                return;
-            }
-            
-            // 取消之前选择的单词
-            if (gameState.level3.selectedWord) {
-                gameState.level3.selectedWord.classList.remove('selected');
-            }
-            
-            // 选择当前单词
-            wordSpan.classList.add('selected');
-            gameState.level3.selectedWord = wordSpan;
-            
-            // 获取目标单词的意思
-            const targetWord = targetWords.find(t => t.cleanWord === clickedWord);
-            if (!targetWord) return;
-            
-            // 创建意思选项
-            const meaningOptions = document.getElementById('meaning-options');
-            meaningOptions.innerHTML = '';
-            meaningOptions.style.display = 'grid';
-            
-            // 准备选项（1个正确，3个干扰项）
-            const correctMeaning = targetWord.meaning;
-            const otherMeanings = wordList
-                .filter(w => w.meaning !== correctMeaning)
-                .map(w => w.meaning)
-                .sort(() => Math.random() - 0.5)
-                .slice(0, 3);
-            
-            const allMeanings = [correctMeaning, ...otherMeanings]
-                .sort(() => Math.random() - 0.5);
-            
-            allMeanings.forEach(meaning => {
-                const option = document.createElement('div');
-                option.className = 'meaning-option';
-                option.textContent = meaning;
-                option.dataset.meaning = meaning;
-                
-                option.addEventListener('click', () => {
-                    handleMeaningSelection(option, correctMeaning, clickedWord);
-                });
-                
-                meaningOptions.appendChild(option);
-            });
-        }
+// ==================== REPORT ====================
+function showReport() {
+  const r1Total = 24;
+  const r1Correct = r1Total - state.r1TotalErrors;
+  state.scores.r1 = Math.round((r1Correct / r1Total) * 100);
 
-        // 处理意思选择
-        function handleMeaningSelection(option, correctMeaning, clickedWord) {
-            // 如果已经选择了这个选项，取消选择
-            if (option === gameState.level3.selectedMeaning) {
-                option.classList.remove('selected');
-                gameState.level3.selectedMeaning = null;
-                return;
-            }
-            
-            // 取消之前选择的选项
-            if (gameState.level3.selectedMeaning) {
-                gameState.level3.selectedMeaning.classList.remove('selected');
-            }
-            
-            // 选择当前选项
-            option.classList.add('selected');
-            gameState.level3.selectedMeaning = option;
-            
-            // 更新尝试次数
-            gameState.stats.totalAttempts++;
-            
-            if (option.dataset.meaning === correctMeaning) {
-                // 选择正确
-                option.classList.add('correct');
-                updateWordStats(clickedWord, true);
-                
-                // 更新找到的单词数量
-                gameState.level3.foundWords++;
-                
-                // 检查是否完成所有句子
-                if (gameState.level3.foundWords >= sentences.length) {
-                    completeLevel3();
-                } else {
-                    // 启用下一句按钮
-                    document.getElementById('level3-next').disabled = false;
-                }
-            } else {
-                // 选择错误
-                option.classList.add('incorrect');
-                gameState.level3.selectedWord.classList.add('incorrect');
-                updateWordStats(clickedWord, false);
-                
-                // 显示正确选项
-                const meaningOptions = document.querySelectorAll('.meaning-option');
-                meaningOptions.forEach(opt => {
-                    if (opt.dataset.meaning === correctMeaning) {
-                        opt.classList.add('correct');
-                    }
-                });
-                
-                // 重置选择
-                setTimeout(() => {
-                    option.classList.remove('incorrect', 'selected');
-                    gameState.level3.selectedWord.classList.remove('incorrect', 'selected');
-                    gameState.level3.selectedWord = null;
-                    gameState.level3.selectedMeaning = null;
-                }, 1500);
-            }
-            
-            saveGameState();
-        }
+  document.getElementById('statR1').textContent = state.scores.r1 + '%';
+  document.getElementById('statR2').textContent = state.scores.r2 + '%';
+  document.getElementById('statR3').textContent = state.scores.r3 + '%';
 
-        // 关卡3下一句
-        function nextLevel3Sentence() {
-            gameState.level3.currentSentenceIndex++;
-            if (gameState.level3.currentSentenceIndex >= sentences.length) {
-                gameState.level3.currentSentenceIndex = 0;
-            }
-            updateLevel3Display();
-        }
+  const avg = Math.round((state.scores.r1 + state.scores.r2 + state.scores.r3) / 3);
+  let stars = '';
+  if (avg >= 90) stars = '⭐⭐⭐⭐⭐';
+  else if (avg >= 75) stars = '⭐⭐⭐⭐';
+  else if (avg >= 60) stars = '⭐⭐⭐';
+  else if (avg >= 40) stars = '⭐⭐';
+  else stars = '⭐';
+  document.getElementById('reportStars').textContent = stars;
 
-        // 完成关卡3
-        function completeLevel3() {
-            gameState.levelsCompleted[3] = true;
-            if (gameState.unlockedLevels < 4) {
-                gameState.unlockedLevels = 4;
-            }
-            initLevelPath();
-            updateTreasureChest();
-            
-            // 显示祝贺消息
-            setTimeout(() => {
-                alert('Great job! 🎉 你已成功完成熟词大调查关卡！');
-                showPage('welcome');
-            }, 500);
-            
-            saveGameState();
-        }
+  const detail = document.getElementById('reportDetail');
+  detail.innerHTML = `
+    <div class="detail-row"><span class="detail-label">第一关（匹配词义）</span><span class="detail-value ${state.scores.r1 >= 80 ? 'good' : 'bad'}">${r1Correct}/24 正确，错题 ${state.r1TotalErrors} 个</span></div>
+    <div class="detail-row"><span class="detail-label">第二关（限时反应）</span><span class="detail-value ${state.scores.r2 >= 80 ? 'good' : 'bad'}">${state.r2Remembered.length}/24 记住</span></div>
+    <div class="detail-row"><span class="detail-label">第三关（拼写挑战）</span><span class="detail-value ${state.scores.r3 >= 80 ? 'good' : 'bad'}">${state.r3Correct}/24 正确，3次错误 ${state.r3HardWords.length} 个</span></div>
+    <div class="detail-row" style="border-top:2px solid var(--gold); margin-top:10px; padding-top:12px;"><span class="detail-label">综合得分</span><span class="detail-value" style="color:var(--accent2); font-size:18px;">${avg}%</span></div>
+  `;
 
-        // 关卡4: 拼写初始化
-        function initLevel4() {
-            // 重置当前单词索引
-            if (gameState.level4.completedWords.length >= wordList.length) {
-                gameState.level4.currentWordIndex = 0;
-                gameState.level4.completedWords = [];
-            }
-            
-            // 获取下一个未完成的单词
-            let nextWordIndex = -1;
-            for (let i = 0; i < wordList.length; i++) {
-                if (!gameState.level4.completedWords.includes(i)) {
-                    nextWordIndex = i;
-                    break;
-                }
-            }
-            
-            // 如果所有单词都已完成，重新开始
-            if (nextWordIndex === -1) {
-                gameState.level4.completedWords = [];
-                nextWordIndex = 0;
-            }
-            
-            gameState.level4.currentWordIndex = nextWordIndex;
-            
-            // 更新显示
-            updateLevel4Display();
-            
-            // 初始化虚拟键盘
-            initVirtualKeyboard();
-        }
+  // Hard words section
+  const hardGrid = document.getElementById('reportHardWords');
+  hardGrid.innerHTML = '';
+  if (state.r3HardWords.length === 0 && state.r1Errors.length === 0) {
+    hardGrid.innerHTML = '<div style="color:var(--green); font-size:16px; text-align:center; grid-column:1/-1;">🎉 没有需要重点复习的词汇！</div>';
+  } else {
+    const allHard = [...state.r1Errors, ...state.r3HardWords];
+    const uniqueHard = [];
+    allHard.forEach(w => {
+      if (!uniqueHard.find(u => u.id === w.id)) uniqueHard.push(w);
+    });
+    uniqueHard.forEach(w => {
+      const card = document.createElement('div');
+      card.className = 'word-review-card highlight';
+      card.innerHTML = `<div class="w-word">${w.word}</div><div class="w-pos">${w.pos}</div><div class="w-mean">${w.mean}</div>`;
+      hardGrid.appendChild(card);
+    });
+  }
 
-        // 更新关卡4显示
-        function updateLevel4Display() {
-            const wordObj = wordList[gameState.level4.currentWordIndex];
-            
-            // 更新进度
-            document.getElementById('level4-progress-text').textContent = gameState.level4.completedWords.length;
-            document.getElementById('level4-total').textContent = wordList.length;
-            document.getElementById('level4-remaining').textContent = wordList.length - gameState.level4.completedWords.length;
-            
-            const progress = (gameState.level4.completedWords.length / wordList.length) * 100;
-            document.getElementById('level4-progress').style.width = `${progress}%`;
-            
-            // 显示拼写提示
-            const prompt = document.getElementById('spelling-prompt');
-            prompt.textContent = `拼写单词: ${wordObj.meaning} (${wordObj.partOfSpeech})`;
-            
-            // 重置输入框
-            const input = document.getElementById('spelling-input');
-            input.value = '';
-            input.classList.remove('correct', 'incorrect');
-            input.focus();
-            
-            // 重置检查按钮
-            document.getElementById('level4-check').disabled = false;
-        }
+  // All words section
+  const allGrid = document.getElementById('reportAllWords');
+  allGrid.innerHTML = '';
+  ALL_WORDS.forEach(w => {
+    const isHard = state.r3HardWords.find(h => h.id === w.id) || state.r1Errors.find(e => e.id === w.id);
+    const isWrong = state.r3WrongWords.find(ww => ww.id === w.id);
+    const card = document.createElement('div');
+    card.className = 'word-review-card' + (isHard ? ' highlight' : '');
+    let status = '';
+    if (isHard) status = '🔴';
+    else if (isWrong) status = '🟡';
+    else status = '🟢';
+    card.innerHTML = `<div class="w-word">${status} ${w.word}</div><div class="w-pos">${w.pos}</div><div class="w-mean">${w.mean}</div>`;
+    allGrid.appendChild(card);
+  });
 
-        // 初始化虚拟键盘
-        function initVirtualKeyboard() {
-            const keyboard = document.getElementById('virtual-keyboard');
-            keyboard.innerHTML = '';
-            
-            const keys = [
-                'q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p',
-                'a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l',
-                'z', 'x', 'c', 'v', 'b', 'n', 'm', '⌫', '⏎'
-            ];
-            
-            keys.forEach(key => {
-                const keyElement = document.createElement('div');
-                keyElement.className = 'key';
-                if (key === '⌫' || key === '⏎') {
-                    keyElement.classList.add('special');
-                }
-                keyElement.textContent = key;
-                
-                keyElement.addEventListener('click', () => {
-                    const input = document.getElementById('spelling-input');
-                    
-                    if (key === '⌫') {
-                        // 删除键
-                        input.value = input.value.slice(0, -1);
-                    } else if (key === '⏎') {
-                        // 回车键
-                        checkLevel4Answer();
-                    } else {
-                        // 字母键
-                        input.value += key.toLowerCase();
-                    }
-                    input.focus();
-                });
-                
-                keyboard.appendChild(keyElement);
-            });
-        }
+  showScreen('reportScreen');
+  if (avg >= 80) createConfetti();
+}
 
-        // 检查关卡4答案
-        function checkLevel4Answer() {
-            const wordObj = wordList[gameState.level4.currentWordIndex];
-            const input = document.getElementById('spelling-input');
-            const userInput = input.value.trim().toLowerCase();
-            const correctWord = wordObj.word.toLowerCase();
-            
-            // 更新尝试次数
-            gameState.stats.totalAttempts++;
-            
-            if (userInput === correctWord) {
-                // 拼写正确
-                input.classList.add('correct');
-                updateWordStats(wordObj.word, true);
-                
-                // 将单词标记为已完成
-                gameState.level4.completedWords.push(gameState.level4.currentWordIndex);
-                
-                // 检查是否完成所有单词
-                if (gameState.level4.completedWords.length >= wordList.length) {
-                    completeLevel4();
-                } else {
-                    // 延迟后进入下一个单词
-                    setTimeout(() => {
-                        initLevel4();
-                    }, 1500);
-                }
-            } else {
-                // 拼写错误
-                input.classList.add('incorrect');
-                updateWordStats(wordObj.word, false);
-                gameState.level4.errors++;
-                
-                // 显示正确答案
-                setTimeout(() => {
-                    input.value = correctWord;
-                    input.classList.remove('incorrect');
-                    input.classList.add('correct');
-                    
-                    // 延迟后进入下一个单词
-                    setTimeout(() => {
-                        initLevel4();
-                    }, 2000);
-                }, 1500);
-            }
-            
-            saveGameState();
-        }
+// ==================== RETRY FUNCTIONS ====================
+function retryR1Errors() {
+  if (state.r1Errors.length === 0) {
+    alert('第一轮没有错题！');
+    return;
+  }
+  state.r1Group = 3; // past all groups
+  state.r1ErrorWords = [...state.r1Errors];
+  startR1ErrorMatch();
+}
 
-        // 完成关卡4
-        function completeLevel4() {
-            gameState.levelsCompleted[4] = true;
-            if (gameState.unlockedLevels < 5) {
-                gameState.unlockedLevels = 5;
-            }
-            initLevelPath();
-            updateTreasureChest();
-            
-            // 显示祝贺消息
-            setTimeout(() => {
-                alert('Perfect! 🎉 你已成功完成拼写关卡！');
-                showPage('welcome');
-            }, 500);
-            
-            saveGameState();
-        }
+function retryR3Errors() {
+  if (state.r3HardWords.length === 0 && state.r3WrongWords.length === 0) {
+    alert('第三轮没有错题！');
+    return;
+  }
+  // Create a mini round 3 with only wrong/hard words
+  const retryWords = [...state.r3HardWords];
+  state.r3HardWords.forEach(w => {
+    if (!retryWords.find(rw => rw.id === w.id)) retryWords.push(w);
+  });
+  state.r3WrongWords.forEach(w => {
+    if (!retryWords.find(rw => rw.id === w.id)) retryWords.push(w);
+  });
 
-        // 关卡5: 填空初始化
-        function initLevel5() {
-            // 如果所有句子都已完成，重新开始
-            if (gameState.level5.filledWords >= sentences.length) {
-                gameState.level5.currentSentenceIndex = 0;
-                gameState.level5.filledWords = 0;
-                gameState.level5.usedWords = [];
-            }
-            
-            // 更新显示
-            updateLevel5Display();
-        }
+  // Temporarily override ALL_WORDS for retry
+  window._retryR3Words = retryWords;
+  state.r3Index = 0;
+  state.r3Correct = 0;
+  state.r3Wrong = 0;
+  state.r3Attempts = {};
+  state.r3WrongWords = [];
+  state.r3HardWords = [];
 
-        // 更新关卡5显示
-        function updateLevel5Display() {
-            const sentence = sentences[gameState.level5.currentSentenceIndex];
-            
-            // 更新进度
-            document.getElementById('level5-progress-text').textContent = gameState.level5.filledWords;
-            document.getElementById('level5-total').textContent = sentences.length;
-            document.getElementById('fill-sentence-index').textContent = gameState.level5.currentSentenceIndex + 1;
-            document.getElementById('total-fill-sentences').textContent = sentences.length;
-            
-            const progress = (gameState.level5.filledWords / sentences.length) * 100;
-            document.getElementById('level5-progress').style.width = `${progress}%`;
-            
-            // 找出句子中的目标单词
-            const words = sentence.split(' ');
-            const targetWords = [];
-            
-            words.forEach(word => {
-                const cleanWord = word.replace(/[^a-zA-Z]/g, '').toLowerCase();
-                const wordObj = wordList.find(w => w.word.toLowerCase() === cleanWord);
-                
-                if (wordObj) {
-                    targetWords.push({
-                        word: wordObj.word,
-                        cleanWord: cleanWord
-                    });
-                }
-            });
-            
-            // 显示填空句子
-            const fillSentence = document.getElementById('fill-sentence');
-            fillSentence.innerHTML = '';
-            
-            // 创建句子，目标单词用空白代替
-            let wordIndex = 0;
-            words.forEach((word, index) => {
-                const cleanWord = word.replace(/[^a-zA-Z]/g, '').toLowerCase();
-                const isTarget = targetWords.some(t => t.cleanWord === cleanWord);
-                
-                if (isTarget) {
-                    const blank = document.createElement('span');
-                    blank.className = 'blank';
-                    blank.dataset.index = wordIndex;
-                    blank.dataset.correct = targetWords.find(t => t.cleanWord === cleanWord).word;
-                    
-                    // 检查是否已经填充
-                    const usedWord = gameState.level5.usedWords.find(w => w.sentenceIndex === gameState.level5.currentSentenceIndex && w.wordIndex === wordIndex);
-                    if (usedWord) {
-                        blank.classList.add('filled');
-                        const wordSpan = document.createElement('span');
-                        wordSpan.className = 'blank-word';
-                        wordSpan.textContent = usedWord.word;
-                        blank.appendChild(wordSpan);
-                    }
-                    
-                    blank.addEventListener('dragover', (e) => {
-                        e.preventDefault();
-                    });
-                    
-                    blank.addEventListener('drop', (e) => {
-                        e.preventDefault();
-                        const word = e.dataTransfer.getData('text/plain');
-                        if (word) {
-                            handleBlankDrop(blank, word, wordIndex);
-                        }
-                    });
-                    
-                    fillSentence.appendChild(blank);
-                    wordIndex++;
-                } else {
-                    const wordSpan = document.createElement('span');
-                    wordSpan.textContent = word;
-                    fillSentence.appendChild(wordSpan);
-                }
-                
-                // 添加空格
-                if (index < words.length - 1) {
-                    fillSentence.appendChild(document.createTextNode(' '));
-                }
-            });
-            
-            // 显示单词库
-            initWordBank();
-            
-            // 重置检查按钮
-            document.getElementById('level5-check').disabled = true;
-        }
+  // Override showR3Card for retry mode
+  showR3RetryCard();
+}
 
-        // 初始化单词库
-        function initWordBank() {
-            const wordBank = document.getElementById('word-bank');
-            wordBank.innerHTML = '';
-            
-            // 找出当前句子需要的单词
-            const sentence = sentences[gameState.level5.currentSentenceIndex];
-            const words = sentence.split(' ');
-            const targetWords = [];
-            
-            words.forEach(word => {
-                const cleanWord = word.replace(/[^a-zA-Z]/g, '').toLowerCase();
-                const wordObj = wordList.find(w => w.word.toLowerCase() === cleanWord);
-                
-                if (wordObj) {
-                    targetWords.push(wordObj.word);
-                }
-            });
-            
-            // 添加干扰词
-            const allWords = [...targetWords];
-            const otherWords = wordList
-                .filter(w => !targetWords.includes(w.word))
-                .map(w => w.word)
-                .sort(() => Math.random() - 0.5)
-                .slice(0, Math.max(3, 8 - targetWords.length));
-            
-            allWords.push(...otherWords);
-            
-            // 打乱顺序
-            shuffleArray(allWords);
-            
-            // 创建单词库
-            allWords.forEach(word => {
-                const wordElement = document.createElement('div');
-                wordElement.className = 'bank-word';
-                wordElement.textContent = word;
-                wordElement.draggable = true;
-                wordElement.dataset.word = word;
-                
-                // 检查是否已经使用
-                const isUsed = gameState.level5.usedWords.some(w => w.word === word && w.sentenceIndex === gameState.level5.currentSentenceIndex);
-                if (isUsed) {
-                    wordElement.classList.add('used');
-                    wordElement.draggable = false;
-                }
-                
-                wordElement.addEventListener('dragstart', (e) => {
-                    if (!wordElement.classList.contains('used')) {
-                        e.dataTransfer.setData('text/plain', word);
-                        wordElement.classList.add('dragging');
-                    }
-                });
-                
-                wordElement.addEventListener('dragend', () => {
-                    wordElement.classList.remove('dragging');
-                });
-                
-                wordBank.appendChild(wordElement);
-            });
-        }
+function showR3RetryCard() {
+  const words = window._retryR3Words;
+  if (state.r3Index >= words.length) {
+    alert(`错题重练完成！正确 ${state.r3Correct}/${words.length}`);
+    showReport();
+    return;
+  }
 
-        // 处理空白处拖放
-        function handleBlankDrop(blank, word, wordIndex) {
-            const correctWord = blank.dataset.correct;
-            
-            // 更新尝试次数
-            gameState.stats.totalAttempts++;
-            
-            if (word === correctWord) {
-                // 填写正确
-                blank.classList.add('filled');
-                blank.innerHTML = '';
-                
-                const wordSpan = document.createElement('span');
-                wordSpan.className = 'blank-word';
-                wordSpan.textContent = word;
-                blank.appendChild(wordSpan);
-                
-                // 记录使用的单词
-                gameState.level5.usedWords.push({
-                    sentenceIndex: gameState.level5.currentSentenceIndex,
-                    wordIndex: wordIndex,
-                    word: word
-                });
-                
-                updateWordStats(word, true);
-                
-                // 检查是否所有空白都已填充
-                const allBlanks = document.querySelectorAll('.blank');
-                const allFilled = Array.from(allBlanks).every(b => b.classList.contains('filled'));
-                
-                if (allFilled) {
-                    document.getElementById('level5-check').disabled = false;
-                }
-            } else {
-                // 填写错误
-                blank.style.borderBottomColor = 'var(--error)';
-                updateWordStats(correctWord, false);
-                
-                // 显示错误提示
-                setTimeout(() => {
-                    blank.style.borderBottomColor = '';
-                }, 1000);
-            }
-            
-            // 更新单词库
-            initWordBank();
-            
-            saveGameState();
-        }
+  const word = words[state.r3Index];
+  const attempts = state.r3Attempts[word.id] || 0;
 
-        // 检查关卡5答案
-        function checkLevel5Answer() {
-            const allBlanks = document.querySelectorAll('.blank');
-            let allCorrect = true;
-            
-            allBlanks.forEach(blank => {
-                const correctWord = blank.dataset.correct;
-                const filledWord = blank.querySelector('.blank-word')?.textContent;
-                
-                if (filledWord !== correctWord) {
-                    allCorrect = false;
-                    blank.style.borderBottomColor = 'var(--error)';
-                }
-            });
-            
-            if (allCorrect) {
-                // 全部正确
-                gameState.level5.filledWords++;
-                
-                // 检查是否完成所有句子
-                if (gameState.level5.filledWords >= sentences.length) {
-                    completeLevel5();
-                } else {
-                    // 进入下一句
-                    gameState.level5.currentSentenceIndex++;
-                    if (gameState.level5.currentSentenceIndex >= sentences.length) {
-                        gameState.level5.currentSentenceIndex = 0;
-                    }
-                    gameState.level5.usedWords = [];
-                    updateLevel5Display();
-                }
-            } else {
-                // 有错误
-                setTimeout(() => {
-                    allBlanks.forEach(blank => {
-                        blank.style.borderBottomColor = '';
-                    });
-                }, 1500);
-            }
-            
-            saveGameState();
-        }
+  document.getElementById('r3Current').textContent = state.r3Index + 1;
+  document.getElementById('r3Progress').style.width = ((state.r3Index / words.length) * 100) + '%';
+  document.getElementById('r3Mean').textContent = word.mean;
+  document.getElementById('r3Pos').textContent = `词性：${word.pos}`;
+  document.getElementById('r3Input').value = '';
+  document.getElementById('r3Feedback').textContent = '';
+  document.getElementById('r3Feedback').className = 'spell-feedback';
 
-        // 完成关卡5
-        function completeLevel5() {
-            gameState.levelsCompleted[5] = true;
-            initLevelPath();
-            updateTreasureChest();
-            
-            // 显示祝贺消息
-            setTimeout(() => {
-                alert('Amazing! 🎉 你已成功完成所有关卡！');
-                showPage('welcome');
-                completeAllLevels();
-            }, 500);
-            
-            saveGameState();
-        }
+  const dotsContainer = document.getElementById('r3Attempts');
+  dotsContainer.innerHTML = '';
+  for (let i = 0; i < 3; i++) {
+    const dot = document.createElement('span');
+    dot.className = 'attempt-dot';
+    if (i < attempts) dot.classList.add('used');
+    dotsContainer.appendChild(dot);
+  }
+  dotsContainer.appendChild(document.createTextNode(` 已尝试 ${attempts}/3 次`));
 
-        // 页面加载完成后初始化游戏
-        document.addEventListener('DOMContentLoaded', initGame);
-    </script>
+  showScreen('r3Screen');
+  setTimeout(() => document.getElementById('r3Input').focus(), 300);
+}
+
+// Override r3Submit for retry mode
+const originalR3Submit = r3Submit;
+r3Submit = function() {
+  if (window._retryR3Words) {
+    const input = document.getElementById('r3Input').value.trim().toLowerCase();
+    const words = window._retryR3Words;
+    const word = words[state.r3Index];
+    const feedback = document.getElementById('r3Feedback');
+
+    if (!input) {
+      feedback.textContent = '请输入单词！';
+      feedback.className = 'spell-feedback wrong';
+      return;
+    }
+
+    if (!state.r3Attempts[word.id]) state.r3Attempts[word.id] = 0;
+    state.r3Attempts[word.id]++;
+    const attempts = state.r3Attempts[word.id];
+
+    const dotsContainer = document.getElementById('r3Attempts');
+    dotsContainer.innerHTML = '';
+    for (let i = 0; i < 3; i++) {
+      const dot = document.createElement('span');
+      dot.className = 'attempt-dot';
+      if (i < attempts) dot.classList.add('used');
+      dotsContainer.appendChild(dot);
+    }
+    dotsContainer.appendChild(document.createTextNode(` 已尝试 ${attempts}/3 次`));
+
+    if (input === word.word.toLowerCase()) {
+      state.r3Correct++;
+      feedback.textContent = '✅ 拼写正确！';
+      feedback.className = 'spell-feedback correct';
+      state.r3Index++;
+      setTimeout(() => showR3RetryCard(), 1000);
+    } else {
+      if (attempts >= 3) {
+        state.r3Wrong++;
+        feedback.textContent = `❌ 正确拼写：${word.word}`;
+        feedback.className = 'spell-feedback wrong';
+        state.r3Index++;
+        setTimeout(() => showR3RetryCard(), 1500);
+      } else {
+        feedback.textContent = `❌ 错误，还有 ${3 - attempts} 次机会`;
+        feedback.className = 'spell-feedback wrong';
+        document.getElementById('r3Input').value = '';
+        document.getElementById('r3Input').focus();
+      }
+    }
+    return;
+  }
+  originalR3Submit();
+};
+</script>
 </body>
 </html>
