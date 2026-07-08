@@ -35,6 +35,10 @@
   .level-card .level-num { font-size: 26px; font-weight: bold; color: var(--gold); }
   .level-card .level-name { font-size: 13px; color: var(--muted); margin-top: 4px; }
 
+  /* Save indicator */
+  .save-indicator { position: fixed; top: 10px; right: 10px; background: var(--green); color: white; padding: 6px 14px; border-radius: 20px; font-size: 12px; opacity: 0; transition: opacity 0.3s; z-index: 100; }
+  .save-indicator.show { opacity: 1; }
+
   /* Round Header */
   .round-header { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; background: var(--card); border-radius: 12px; margin-bottom: 16px; border: 1px solid var(--border); box-shadow: 0 2px 8px var(--shadow); }
   .round-title { font-size: 20px; font-weight: bold; color: var(--accent2); }
@@ -56,6 +60,8 @@
   .btn-action:hover { background: #2980b9; transform: scale(1.03); }
   .btn-secondary { background: var(--card); border: 2px solid var(--accent2); color: var(--accent2); padding: 10px 30px; font-size: 15px; border-radius: 30px; cursor: pointer; margin: 0 auto; display: block; transition: all 0.3s; }
   .btn-secondary:hover { background: var(--accent2); color: white; }
+  .btn-danger { background: var(--card); border: 2px solid var(--accent); color: var(--accent); padding: 10px 30px; font-size: 15px; border-radius: 30px; cursor: pointer; margin: 0 auto; display: block; transition: all 0.3s; }
+  .btn-danger:hover { background: var(--accent); color: white; }
 
   /* Round 1: Match */
   .match-area { display: flex; gap: 30px; justify-content: center; flex-wrap: wrap; margin-top: 16px; }
@@ -149,14 +155,24 @@
   .word-review-card .w-pos { font-size: 12px; color: var(--accent); margin: 2px 0; }
   .word-review-card .w-mean { font-size: 13px; color: var(--text); }
   .word-review-card.highlight { border-color: var(--accent); background: rgba(231,76,60,0.05); }
+
+  .resume-banner { background: linear-gradient(135deg, var(--accent2), #5dade2); color: white; padding: 16px 24px; border-radius: 12px; margin-bottom: 20px; text-align: center; box-shadow: 0 4px 12px rgba(52,152,219,0.2); }
+  .resume-banner .resume-text { font-size: 16px; margin-bottom: 12px; }
+  .resume-actions { display: flex; gap: 12px; justify-content: center; }
+  .resume-btn { background: white; color: var(--accent2); border: none; padding: 10px 28px; font-size: 14px; font-weight: bold; border-radius: 20px; cursor: pointer; }
+  .resume-btn.secondary { background: rgba(255,255,255,0.2); color: white; }
 </style>
+<base target="_blank">
 </head>
 <body>
+
+<div class="save-indicator" id="saveIndicator">💾 已保存</div>
 
 <!-- HOME SCREEN -->
 <div id="homeScreen" class="screen active">
   <div class="game-title">📚 词汇大冒险</div>
   <div class="game-subtitle">24个词汇 · 三轮闯关 · 勇夺桂冠</div>
+  <div id="resumeArea"></div>
   <button class="btn-start" onclick="startGame()">🚀 开始冒险</button>
   <div class="level-cards">
     <div class="level-card unlocked" id="cardR1">
@@ -293,6 +309,7 @@
     <div class="report-actions" style="margin-top:30px;">
       <button class="btn-secondary" onclick="retryR1Errors()">🔁 重练第一轮错题</button>
       <button class="btn-secondary" onclick="retryR3Errors()">🔁 重练第三轮错题</button>
+      <button class="btn-danger" onclick="clearProgress()">🗑️ 清除进度</button>
       <button class="btn-start" onclick="location.reload()">🔄 重新开始</button>
     </div>
   </div>
@@ -327,6 +344,14 @@ const ALL_WORDS = [
   { id: 24, word: 'result', pos: 'n.', mean: '结果；成果' }
 ];
 
+const GROUPS = [
+  ALL_WORDS.slice(0, 8),
+  ALL_WORDS.slice(8, 16),
+  ALL_WORDS.slice(16, 24)
+];
+
+const SAVE_KEY = 'vocab_adventure_progress';
+
 // ==================== STATE ====================
 let state = {
   r1Group: 0,
@@ -341,15 +366,112 @@ let state = {
   r2Timer: null,
   r2TimeLeft: 10,
   r2Interval: 4,
-  r2CardClickable: true,
+  r2AnswerShown: false,
   r3Index: 0,
   r3Correct: 0,
   r3Wrong: 0,
-  r3Attempts: {},      // wordId -> attempt count
-  r3WrongWords: [],    // words with at least 1 wrong attempt
-  r3HardWords: [],     // words with 3 wrong attempts
-  scores: { r1: 0, r2: 0, r3: 0 }
+  r3Attempts: {},
+  r3WrongWords: [],
+  r3HardWords: [],
+  scores: { r1: 0, r2: 0, r3: 0 },
+  currentScreen: 'homeScreen',
+  isRetry: false
 };
+
+// ==================== LOCAL STORAGE ====================
+function saveProgress() {
+  const saveData = {
+    r1Group: state.r1Group,
+    r1Errors: state.r1Errors,
+    r1TotalErrors: state.r1TotalErrors,
+    r2Remembered: state.r2Remembered,
+    r2Forgotten: state.r2Forgotten,
+    r3Index: state.r3Index,
+    r3Correct: state.r3Correct,
+    r3Wrong: state.r3Wrong,
+    r3Attempts: state.r3Attempts,
+    r3WrongWords: state.r3WrongWords,
+    r3HardWords: state.r3HardWords,
+    scores: state.scores,
+    currentScreen: state.currentScreen,
+    timestamp: Date.now()
+  };
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
+    showSaveIndicator();
+  } catch (e) {
+    console.log('Save failed:', e);
+  }
+}
+
+function loadProgress() {
+  try {
+    const data = localStorage.getItem(SAVE_KEY);
+    if (!data) return null;
+    return JSON.parse(data);
+  } catch (e) {
+    return null;
+  }
+}
+
+function clearProgress() {
+  localStorage.removeItem(SAVE_KEY);
+  location.reload();
+}
+
+function showSaveIndicator() {
+  const el = document.getElementById('saveIndicator');
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 1500);
+}
+
+function showResumeBanner() {
+  const saved = loadProgress();
+  if (!saved) return;
+  const area = document.getElementById('resumeArea');
+  const date = new Date(saved.timestamp);
+  const timeStr = date.toLocaleString('zh-CN', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  area.innerHTML = `
+    <div class="resume-banner">
+      <div class="resume-text">📌 检测到 ${timeStr} 保存的进度</div>
+      <div class="resume-actions">
+        <button class="resume-btn" onclick="resumeGame()">继续冒险</button>
+        <button class="resume-btn secondary" onclick="startGame()">重新开始</button>
+      </div>
+    </div>
+  `;
+}
+
+function resumeGame() {
+  const saved = loadProgress();
+  if (!saved) return;
+
+  state.r1Group = saved.r1Group || 0;
+  state.r1Errors = saved.r1Errors || [];
+  state.r1TotalErrors = saved.r1TotalErrors || 0;
+  state.r2Remembered = saved.r2Remembered || [];
+  state.r2Forgotten = saved.r2Forgotten || [];
+  state.r3Index = saved.r3Index || 0;
+  state.r3Correct = saved.r3Correct || 0;
+  state.r3Wrong = saved.r3Wrong || 0;
+  state.r3Attempts = saved.r3Attempts || {};
+  state.r3WrongWords = saved.r3WrongWords || [];
+  state.r3HardWords = saved.r3HardWords || [];
+  state.scores = saved.scores || { r1: 0, r2: 0, r3: 0 };
+
+  // Determine which screen to show
+  if (state.r1Group < 3) {
+    showR1Preview();
+  } else if (state.r1Errors.length > 0 && state.r1Group === 3) {
+    showR1ErrorReview();
+  } else if (state.r2Remembered.length < 24 || state.r2Forgotten.length > 0) {
+    startR2();
+  } else if (state.r3Index < 24) {
+    showR3Card();
+  } else {
+    showReport();
+  }
+}
 
 // ==================== UTILS ====================
 function shuffle(arr) {
@@ -364,6 +486,8 @@ function shuffle(arr) {
 function showScreen(id) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById(id).classList.add('active');
+  state.currentScreen = id;
+  saveProgress();
 }
 
 function createConfetti() {
@@ -381,19 +505,13 @@ function createConfetti() {
 }
 
 // ==================== ROUND 1 ====================
-const GROUP_SIZE = 8;
-const GROUPS = [
-  ALL_WORDS.slice(0, 8),
-  ALL_WORDS.slice(8, 16),
-  ALL_WORDS.slice(16, 24)
-];
-
 function startGame() {
   state = {
     r1Group: 0, r1Errors: [], r1ErrorWords: [], r1TotalErrors: 0, r1GroupErrors: [],
-    r2Queue: [], r2Forgotten: [], r2Remembered: [], r2Current: null, r2Timer: null, r2TimeLeft: 10, r2Interval: 4, r2CardClickable: true,
+    r2Queue: [], r2Forgotten: [], r2Remembered: [], r2Current: null, r2Timer: null, r2TimeLeft: 10, r2Interval: 4, r2AnswerShown: false,
     r3Index: 0, r3Correct: 0, r3Wrong: 0, r3Attempts: {}, r3WrongWords: [], r3HardWords: [],
-    scores: { r1: 0, r2: 0, r3: 0 }
+    scores: { r1: 0, r2: 0, r3: 0 },
+    currentScreen: 'homeScreen', isRetry: false
   };
   showR1Preview();
 }
@@ -452,6 +570,7 @@ function startR1Match() {
         setTimeout(() => {
           state.r1Errors.push(...state.r1GroupErrors);
           state.r1Group++;
+          saveProgress();
           if (state.r1Group < 3) {
             showR1Preview();
           } else {
@@ -637,6 +756,7 @@ function startR1ErrorMatch() {
 // ==================== ROUND 2 ====================
 function updateR2Interval() {
   state.r2Interval = parseInt(document.getElementById('r2Interval').value);
+  saveProgress();
 }
 
 function startR2() {
@@ -644,7 +764,7 @@ function startR2() {
   state.r2Forgotten = [];
   state.r2Remembered = [];
   state.r2Current = null;
-  state.r2CardClickable = true;
+  state.r2AnswerShown = false;
   document.getElementById('cardR2').classList.add('unlocked');
   showR2Card();
 }
@@ -666,7 +786,7 @@ function showR2Card() {
   const nextWord = state.r2Queue.shift();
   state.r2Current = nextWord;
   state.r2TimeLeft = 10;
-  state.r2CardClickable = true;
+  state.r2AnswerShown = false;
 
   document.getElementById('r2Remaining').textContent = state.r2Queue.length + state.r2Forgotten.length;
   document.getElementById('r2Remembered').textContent = state.r2Remembered.length;
@@ -680,6 +800,7 @@ function showR2Card() {
   document.getElementById('r2Timer').classList.remove('warning');
 
   showScreen('r2Screen');
+  saveProgress();
 
   if (state.r2Timer) clearInterval(state.r2Timer);
   state.r2Timer = setInterval(() => {
@@ -694,22 +815,27 @@ function showR2Card() {
     }
   }, 1000);
 
-  // FIX: Remove old onclick and add fresh one each time
+  // FIX: Use addEventListener with {once:true} to prevent accumulation
   const card = document.getElementById('r2FlashCard');
-  card.onclick = function() {
-    if (!state.r2CardClickable) return;
-    if (document.getElementById('r2Answer').classList.contains('show')) return;
+  // Remove any existing click listeners by cloning
+  const newCard = card.cloneNode(true);
+  card.parentNode.replaceChild(newCard, card);
+
+  // Re-get references after clone
+  const freshCard = document.getElementById('r2FlashCard');
+  freshCard.addEventListener('click', function r2CardClick() {
+    if (state.r2AnswerShown) return;
     clearInterval(state.r2Timer);
-    state.r2CardClickable = false;
+    state.r2AnswerShown = true;
     document.getElementById('r2Answer').classList.add('show');
     document.getElementById('r2AnswerText').textContent = `${state.r2Current.pos} ${state.r2Current.mean}`;
     document.getElementById('r2Buttons').style.display = 'flex';
     document.getElementById('r2Status').textContent = '请选择：你记住了吗？';
-  };
+  }, { once: true });
 }
 
 function r2Timeout() {
-  state.r2CardClickable = false;
+  state.r2AnswerShown = true;
   document.getElementById('r2Answer').classList.add('show');
   document.getElementById('r2AnswerText').textContent = `${state.r2Current.pos} ${state.r2Current.mean}`;
   document.getElementById('r2Buttons').style.display = 'flex';
@@ -738,40 +864,52 @@ function r2Mark(remembered) {
     }
   }
 
+  saveProgress();
   showR2Card();
 }
 
 // ==================== ROUND 3 ====================
 function startR3() {
-  state.r3Index = 0;
-  state.r3Correct = 0;
-  state.r3Wrong = 0;
-  state.r3Attempts = {};
-  state.r3WrongWords = [];
-  state.r3HardWords = [];
+  if (!state.isRetry) {
+    state.r3Index = 0;
+    state.r3Correct = 0;
+    state.r3Wrong = 0;
+    state.r3Attempts = {};
+    state.r3WrongWords = [];
+    state.r3HardWords = [];
+  }
   document.getElementById('cardR3').classList.add('unlocked');
   showR3Card();
 }
 
 function showR3Card() {
-  if (state.r3Index >= ALL_WORDS.length) {
-    state.scores.r3 = Math.round((state.r3Correct / ALL_WORDS.length) * 100);
+  const words = state.isRetry ? window._retryR3Words : ALL_WORDS;
+  const total = words.length;
+
+  if (state.r3Index >= total) {
+    if (state.isRetry) {
+      alert(`错题重练完成！正确 ${state.r3Correct}/${total}`);
+      state.isRetry = false;
+      window._retryR3Words = null;
+      showReport();
+      return;
+    }
+    state.scores.r3 = Math.round((state.r3Correct / total) * 100);
     showReport();
     return;
   }
 
-  const word = ALL_WORDS[state.r3Index];
+  const word = words[state.r3Index];
   const attempts = state.r3Attempts[word.id] || 0;
 
   document.getElementById('r3Current').textContent = state.r3Index + 1;
-  document.getElementById('r3Progress').style.width = ((state.r3Index / ALL_WORDS.length) * 100) + '%';
+  document.getElementById('r3Progress').style.width = ((state.r3Index / total) * 100) + '%';
   document.getElementById('r3Mean').textContent = word.mean;
   document.getElementById('r3Pos').textContent = `词性：${word.pos}`;
   document.getElementById('r3Input').value = '';
   document.getElementById('r3Feedback').textContent = '';
   document.getElementById('r3Feedback').className = 'spell-feedback';
 
-  // Show attempt dots
   const dotsContainer = document.getElementById('r3Attempts');
   dotsContainer.innerHTML = '';
   for (let i = 0; i < 3; i++) {
@@ -783,12 +921,14 @@ function showR3Card() {
   dotsContainer.appendChild(document.createTextNode(` 已尝试 ${attempts}/3 次`));
 
   showScreen('r3Screen');
+  saveProgress();
   setTimeout(() => document.getElementById('r3Input').focus(), 300);
 }
 
 function r3Submit() {
   const input = document.getElementById('r3Input').value.trim().toLowerCase();
-  const word = ALL_WORDS[state.r3Index];
+  const words = state.isRetry ? window._retryR3Words : ALL_WORDS;
+  const word = words[state.r3Index];
   const feedback = document.getElementById('r3Feedback');
 
   if (!input) {
@@ -797,12 +937,10 @@ function r3Submit() {
     return;
   }
 
-  // Track attempts
   if (!state.r3Attempts[word.id]) state.r3Attempts[word.id] = 0;
   state.r3Attempts[word.id]++;
   const attempts = state.r3Attempts[word.id];
 
-  // Update dots
   const dotsContainer = document.getElementById('r3Attempts');
   dotsContainer.innerHTML = '';
   for (let i = 0; i < 3; i++) {
@@ -814,24 +952,21 @@ function r3Submit() {
   dotsContainer.appendChild(document.createTextNode(` 已尝试 ${attempts}/3 次`));
 
   if (input === word.word.toLowerCase()) {
-    // Correct
     state.r3Correct++;
     feedback.textContent = '✅ 拼写正确！';
     feedback.className = 'spell-feedback correct';
 
-    // If this word was previously wrong, it's now recovered
     state.r3WrongWords = state.r3WrongWords.filter(w => w.id !== word.id);
 
     state.r3Index++;
+    saveProgress();
     setTimeout(() => showR3Card(), 1000);
   } else {
-    // Wrong
     if (!state.r3WrongWords.find(w => w.id === word.id)) {
       state.r3WrongWords.push(word);
     }
 
     if (attempts >= 3) {
-      // 3 strikes - mark as hard word
       state.r3Wrong++;
       if (!state.r3HardWords.find(w => w.id === word.id)) {
         state.r3HardWords.push(word);
@@ -839,12 +974,14 @@ function r3Submit() {
       feedback.textContent = `❌ 正确拼写：${word.word}`;
       feedback.className = 'spell-feedback wrong';
       state.r3Index++;
+      saveProgress();
       setTimeout(() => showR3Card(), 1500);
     } else {
       feedback.textContent = `❌ 错误，还有 ${3 - attempts} 次机会`;
       feedback.className = 'spell-feedback wrong';
       document.getElementById('r3Input').value = '';
       document.getElementById('r3Input').focus();
+      saveProgress();
     }
   }
 }
@@ -880,7 +1017,6 @@ function showReport() {
     <div class="detail-row" style="border-top:2px solid var(--gold); margin-top:10px; padding-top:12px;"><span class="detail-label">综合得分</span><span class="detail-value" style="color:var(--accent2); font-size:18px;">${avg}%</span></div>
   `;
 
-  // Hard words section
   const hardGrid = document.getElementById('reportHardWords');
   hardGrid.innerHTML = '';
   if (state.r3HardWords.length === 0 && state.r1Errors.length === 0) {
@@ -899,7 +1035,6 @@ function showReport() {
     });
   }
 
-  // All words section
   const allGrid = document.getElementById('reportAllWords');
   allGrid.innerHTML = '';
   ALL_WORDS.forEach(w => {
@@ -925,18 +1060,13 @@ function retryR1Errors() {
     alert('第一轮没有错题！');
     return;
   }
-  state.r1Group = 3; // past all groups
+  state.r1Group = 3;
   state.r1ErrorWords = [...state.r1Errors];
   startR1ErrorMatch();
 }
 
 function retryR3Errors() {
-  if (state.r3HardWords.length === 0 && state.r3WrongWords.length === 0) {
-    alert('第三轮没有错题！');
-    return;
-  }
-  // Create a mini round 3 with only wrong/hard words
-  const retryWords = [...state.r3HardWords];
+  const retryWords = [];
   state.r3HardWords.forEach(w => {
     if (!retryWords.find(rw => rw.id === w.id)) retryWords.push(w);
   });
@@ -944,105 +1074,24 @@ function retryR3Errors() {
     if (!retryWords.find(rw => rw.id === w.id)) retryWords.push(w);
   });
 
-  // Temporarily override ALL_WORDS for retry
+  if (retryWords.length === 0) {
+    alert('第三轮没有错题！');
+    return;
+  }
+
   window._retryR3Words = retryWords;
+  state.isRetry = true;
   state.r3Index = 0;
   state.r3Correct = 0;
   state.r3Wrong = 0;
   state.r3Attempts = {};
-  state.r3WrongWords = [];
-  state.r3HardWords = [];
-
-  // Override showR3Card for retry mode
-  showR3RetryCard();
+  showR3Card();
 }
 
-function showR3RetryCard() {
-  const words = window._retryR3Words;
-  if (state.r3Index >= words.length) {
-    alert(`错题重练完成！正确 ${state.r3Correct}/${words.length}`);
-    showReport();
-    return;
-  }
-
-  const word = words[state.r3Index];
-  const attempts = state.r3Attempts[word.id] || 0;
-
-  document.getElementById('r3Current').textContent = state.r3Index + 1;
-  document.getElementById('r3Progress').style.width = ((state.r3Index / words.length) * 100) + '%';
-  document.getElementById('r3Mean').textContent = word.mean;
-  document.getElementById('r3Pos').textContent = `词性：${word.pos}`;
-  document.getElementById('r3Input').value = '';
-  document.getElementById('r3Feedback').textContent = '';
-  document.getElementById('r3Feedback').className = 'spell-feedback';
-
-  const dotsContainer = document.getElementById('r3Attempts');
-  dotsContainer.innerHTML = '';
-  for (let i = 0; i < 3; i++) {
-    const dot = document.createElement('span');
-    dot.className = 'attempt-dot';
-    if (i < attempts) dot.classList.add('used');
-    dotsContainer.appendChild(dot);
-  }
-  dotsContainer.appendChild(document.createTextNode(` 已尝试 ${attempts}/3 次`));
-
-  showScreen('r3Screen');
-  setTimeout(() => document.getElementById('r3Input').focus(), 300);
-}
-
-// Override r3Submit for retry mode
-const originalR3Submit = r3Submit;
-r3Submit = function() {
-  if (window._retryR3Words) {
-    const input = document.getElementById('r3Input').value.trim().toLowerCase();
-    const words = window._retryR3Words;
-    const word = words[state.r3Index];
-    const feedback = document.getElementById('r3Feedback');
-
-    if (!input) {
-      feedback.textContent = '请输入单词！';
-      feedback.className = 'spell-feedback wrong';
-      return;
-    }
-
-    if (!state.r3Attempts[word.id]) state.r3Attempts[word.id] = 0;
-    state.r3Attempts[word.id]++;
-    const attempts = state.r3Attempts[word.id];
-
-    const dotsContainer = document.getElementById('r3Attempts');
-    dotsContainer.innerHTML = '';
-    for (let i = 0; i < 3; i++) {
-      const dot = document.createElement('span');
-      dot.className = 'attempt-dot';
-      if (i < attempts) dot.classList.add('used');
-      dotsContainer.appendChild(dot);
-    }
-    dotsContainer.appendChild(document.createTextNode(` 已尝试 ${attempts}/3 次`));
-
-    if (input === word.word.toLowerCase()) {
-      state.r3Correct++;
-      feedback.textContent = '✅ 拼写正确！';
-      feedback.className = 'spell-feedback correct';
-      state.r3Index++;
-      setTimeout(() => showR3RetryCard(), 1000);
-    } else {
-      if (attempts >= 3) {
-        state.r3Wrong++;
-        feedback.textContent = `❌ 正确拼写：${word.word}`;
-        feedback.className = 'spell-feedback wrong';
-        state.r3Index++;
-        setTimeout(() => showR3RetryCard(), 1500);
-      } else {
-        feedback.textContent = `❌ 错误，还有 ${3 - attempts} 次机会`;
-        feedback.className = 'spell-feedback wrong';
-        document.getElementById('r3Input').value = '';
-        document.getElementById('r3Input').focus();
-      }
-    }
-    return;
-  }
-  originalR3Submit();
-};
+// ==================== INIT ====================
+document.addEventListener('DOMContentLoaded', function() {
+  showResumeBanner();
+});
 </script>
 </body>
 </html>
