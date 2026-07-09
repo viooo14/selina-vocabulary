@@ -76,20 +76,108 @@
   .match-feedback.correct { color: var(--green); }
   .match-feedback.wrong { color: var(--accent); }
 
-  /* Round 2: Flash */
-  .flash-card { background: var(--card); border-radius: 20px; padding: 50px 35px; text-align: center; border: 2px solid var(--border); max-width: 480px; margin: 0 auto; position: relative; box-shadow: 0 8px 24px var(--shadow); }
-  .flash-word { font-size: 52px; font-weight: 900; color: var(--accent2); margin-bottom: 12px; letter-spacing: 2px; }
-  .flash-pos { font-size: 18px; color: var(--accent); margin-bottom: 25px; }
-  .flash-timer { position: absolute; top: 15px; right: 18px; font-size: 26px; font-weight: bold; color: var(--accent2); background: rgba(52,152,219,0.1); padding: 6px 14px; border-radius: 20px; }
-  .flash-timer.warning { color: var(--accent); background: rgba(231,76,60,0.1); animation: pulse 0.5s infinite; }
-  @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.5;} }
-  .flash-answer { display: none; margin-top: 18px; padding: 18px; background: rgba(46,204,113,0.08); border-radius: 12px; border: 1px solid var(--green); }
-  .flash-answer.show { display: block; }
-  .flash-answer-text { font-size: 22px; color: var(--green); font-weight: bold; }
-  .flash-buttons { display: flex; gap: 16px; justify-content: center; margin-top: 22px; }
-  .btn-remember { background: var(--green); border: none; color: white; padding: 11px 30px; font-size: 15px; font-weight: bold; border-radius: 25px; cursor: pointer; box-shadow: 0 4px 12px rgba(46,204,113,0.3); }
-  .btn-forget { background: var(--accent); border: none; color: white; padding: 11px 30px; font-size: 15px; font-weight: bold; border-radius: 25px; cursor: pointer; box-shadow: 0 4px 12px rgba(231,76,60,0.3); }
-  .flash-status { text-align: center; margin-top: 12px; font-size: 13px; color: var(--muted); }
+  /* Round 2: Flash - 参考用户代码风格 */
+  .r2-card-container {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    position: relative;
+  }
+  .r2-word-card {
+    background: white;
+    border-radius: 24px;
+    padding: 50px 35px;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+    min-height: 400px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    position: relative;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .r2-word-card:active { transform: scale(0.98); }
+  .r2-timer-bar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 4px;
+    background: #ff6b6b;
+    border-radius: 24px 24px 0 0;
+    width: 100%;
+    transform-origin: left;
+    transform: scaleX(1);
+  }
+  .r2-timer-bar.counting {
+    animation: r2-countdown 10s linear forwards;
+  }
+  @keyframes r2-countdown {
+    to { transform: scaleX(0); }
+  }
+  .r2-word-main {
+    font-size: 52px;
+    font-weight: 900;
+    color: var(--accent2);
+    margin-bottom: 12px;
+    letter-spacing: 2px;
+  }
+  .r2-reveal-area {
+    border-top: 2px dashed #e0e0e0;
+    padding-top: 30px;
+    min-height: 120px;
+    opacity: 0;
+    transform: translateY(20px);
+    transition: all 0.3s ease;
+  }
+  .r2-word-card.revealed .r2-reveal-area {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .r2-answer-text {
+    font-size: 22px;
+    color: var(--green);
+    font-weight: bold;
+  }
+  .r2-hint-text {
+    position: absolute;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 13px;
+    color: #999;
+    opacity: 0.8;
+  }
+  .r2-actions {
+    display: none;
+    gap: 15px;
+    margin-top: 20px;
+  }
+  .r2-word-card.revealed ~ .r2-actions {
+    display: flex;
+  }
+  .r2-btn {
+    flex: 1;
+    padding: 16px;
+    border: none;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .r2-btn:active { transform: scale(0.95); }
+  .r2-btn-remember { background: #4CAF50; color: white; }
+  .r2-btn-forget { background: #ff9800; color: white; }
+  .r2-status-text {
+    text-align: center;
+    margin-top: 12px;
+    font-size: 13px;
+    color: var(--muted);
+  }
   .r2-settings { background: var(--card); border-radius: 12px; padding: 16px; margin-bottom: 16px; border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; gap: 12px; }
   .r2-settings label { font-size: 14px; color: var(--muted); }
   .r2-settings select { padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border); font-size: 14px; background: var(--bg); color: var(--text); }
@@ -250,19 +338,8 @@
     </select>
   </div>
   <div class="progress-bar"><div class="progress-fill" id="r2Progress"></div></div>
-  <div class="flash-card" id="r2FlashCard">
-    <div class="flash-timer" id="r2Timer">10</div>
-    <div class="flash-word" id="r2Word"></div>
-    <div class="flash-pos" id="r2Pos"></div>
-    <div class="flash-answer" id="r2Answer">
-      <div class="flash-answer-text" id="r2AnswerText"></div>
-    </div>
-    <div class="flash-buttons" id="r2Buttons" style="display:none;">
-      <button class="btn-remember" onclick="r2Mark(true)">✅ 记住了</button>
-      <button class="btn-forget" onclick="r2Mark(false)">❌ 遗忘了</button>
-    </div>
-  </div>
-  <div class="flash-status" id="r2Status">请看着单词，在10秒内说出词性和词义，然后点击卡片查看答案</div>
+  <div class="r2-card-container" id="r2CardContainer"></div>
+  <div class="r2-status-text" id="r2Status">请看着单词，在10秒内说出词性和词义，然后点击卡片查看答案</div>
 </div>
 
 <!-- ROUND 3: SPELL -->
@@ -459,7 +536,6 @@ function resumeGame() {
   state.r3HardWords = saved.r3HardWords || [];
   state.scores = saved.scores || { r1: 0, r2: 0, r3: 0 };
 
-  // Determine which screen to show
   if (state.r1Group < 3) {
     showR1Preview();
   } else if (state.r1Errors.length > 0 && state.r1Group === 3) {
@@ -791,55 +867,63 @@ function showR2Card() {
   document.getElementById('r2Remaining').textContent = state.r2Queue.length + state.r2Forgotten.length;
   document.getElementById('r2Remembered').textContent = state.r2Remembered.length;
   document.getElementById('r2Progress').style.width = ((state.r2Remembered.length / ALL_WORDS.length) * 100) + '%';
-  document.getElementById('r2Word').textContent = nextWord.word;
-  document.getElementById('r2Pos').textContent = nextWord.pos;
-  document.getElementById('r2Answer').classList.remove('show');
-  document.getElementById('r2Buttons').style.display = 'none';
   document.getElementById('r2Status').textContent = '请看着单词，在10秒内说出词性和词义，然后点击卡片查看答案';
-  document.getElementById('r2Timer').textContent = '10';
-  document.getElementById('r2Timer').classList.remove('warning');
 
   showScreen('r2Screen');
   saveProgress();
 
+  // Render card with fresh DOM every time
+  const container = document.getElementById('r2CardContainer');
+  container.innerHTML = `
+    <div class="r2-word-card" id="r2WordCard">
+      <div class="r2-timer-bar" id="r2TimerBar"></div>
+      <div class="r2-word-main">${nextWord.word}</div>
+      <div class="r2-reveal-area">
+        <div class="r2-answer-text">${nextWord.pos} ${nextWord.mean}</div>
+      </div>
+      <div class="r2-hint-text">点击空白处查看词义 · 10秒倒计时</div>
+    </div>
+    <div class="r2-actions" id="r2Actions">
+      <button class="r2-btn r2-btn-remember" onclick="r2Mark(true)">✅ 记住了</button>
+      <button class="r2-btn r2-btn-forget" onclick="r2Mark(false)">❌ 遗忘了</button>
+    </div>
+  `;
+
+  // Start timer animation
+  setTimeout(() => {
+    const bar = document.getElementById('r2TimerBar');
+    if (bar) bar.classList.add('counting');
+  }, 50);
+
+  // Start countdown
   if (state.r2Timer) clearInterval(state.r2Timer);
   state.r2Timer = setInterval(() => {
     state.r2TimeLeft--;
-    document.getElementById('r2Timer').textContent = state.r2TimeLeft;
-    if (state.r2TimeLeft <= 3) {
-      document.getElementById('r2Timer').classList.add('warning');
-    }
     if (state.r2TimeLeft <= 0) {
       clearInterval(state.r2Timer);
       r2Timeout();
     }
   }, 1000);
 
-  // FIX: Use addEventListener with {once:true} to prevent accumulation
-  const card = document.getElementById('r2FlashCard');
-  // Remove any existing click listeners by cloning
-  const newCard = card.cloneNode(true);
-  card.parentNode.replaceChild(newCard, card);
-
-  // Re-get references after clone
-  const freshCard = document.getElementById('r2FlashCard');
-  freshCard.addEventListener('click', function r2CardClick() {
-    if (state.r2AnswerShown) return;
-    clearInterval(state.r2Timer);
-    state.r2AnswerShown = true;
-    document.getElementById('r2Answer').classList.add('show');
-    document.getElementById('r2AnswerText').textContent = `${state.r2Current.pos} ${state.r2Current.mean}`;
-    document.getElementById('r2Buttons').style.display = 'flex';
-    document.getElementById('r2Status').textContent = '请选择：你记住了吗？';
-  }, { once: true });
+  // Add click handler to card - fresh every time via innerHTML replacement
+  const card = document.getElementById('r2WordCard');
+  if (card) {
+    card.addEventListener('click', function r2CardClick() {
+      if (state.r2AnswerShown) return;
+      clearInterval(state.r2Timer);
+      state.r2AnswerShown = true;
+      this.classList.add('revealed');
+      document.getElementById('r2Status').textContent = '请选择：你记住了吗？';
+    }, { once: true });
+  }
 }
 
 function r2Timeout() {
   state.r2AnswerShown = true;
-  document.getElementById('r2Answer').classList.add('show');
-  document.getElementById('r2AnswerText').textContent = `${state.r2Current.pos} ${state.r2Current.mean}`;
-  document.getElementById('r2Buttons').style.display = 'flex';
-  document.getElementById('r2Status').textContent = '⏰ 超时！请查看答案并选择';
+  const card = document.getElementById('r2WordCard');
+  if (card) card.classList.add('revealed');
+  document.getElementById('r2Status').textContent = '⏰ 超时了！请查看答案并选择';
+  // Do NOT auto-mark - let user see answer and choose
 }
 
 function r2Mark(remembered) {
