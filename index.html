@@ -76,7 +76,7 @@
   .match-feedback.correct { color: var(--green); }
   .match-feedback.wrong { color: var(--accent); }
 
-  /* Round 2: Flash - 参考用户代码风格 */
+  /* Round 2: Flash */
   .r2-card-container {
     flex: 1;
     display: flex;
@@ -259,7 +259,7 @@
 <!-- HOME SCREEN -->
 <div id="homeScreen" class="screen active">
   <div class="game-title">📚 词汇大冒险</div>
-  <div class="game-subtitle">24个词汇 · 三轮闯关 · 勇夺桂冠</div>
+  <div class="game-subtitle">30个词汇 · 三轮闯关 · 勇夺桂冠</div>
   <div id="resumeArea"></div>
   <button class="btn-start" onclick="startGame()">🚀 开始冒险</button>
   <div class="level-cards">
@@ -285,7 +285,7 @@
     <div class="round-info">组 <span id="r1GroupNum">1</span> / 3</div>
   </div>
   <div class="progress-bar"><div class="progress-fill" id="r1PreviewProgress"></div></div>
-  <div class="group-indicator">请认真记忆以下 <span>8</span> 个单词</div>
+  <div class="group-indicator">请认真记忆以下 <span>10</span> 个单词</div>
   <div class="preview-grid" id="r1PreviewGrid"></div>
   <button class="btn-action" onclick="startR1Match()">✅ 记住了，开始检测</button>
 </div>
@@ -294,7 +294,7 @@
 <div id="r1MatchScreen" class="screen">
   <div class="round-header">
     <div class="round-title">🎯 第一关：匹配词义</div>
-    <div class="round-info">组 <span id="r1MatchGroupNum">1</span> / 3 · 已匹配 <span id="r1MatchedCount">0</span> / 8</div>
+    <div class="round-info">组 <span id="r1MatchGroupNum">1</span> / 3 · 已匹配 <span id="r1MatchedCount">0</span> / 10</div>
   </div>
   <div class="progress-bar"><div class="progress-fill" id="r1MatchProgress"></div></div>
   <div class="match-feedback" id="r1Feedback"></div>
@@ -346,7 +346,7 @@
 <div id="r3Screen" class="screen">
   <div class="round-header">
     <div class="round-title">✏️ 第三关：拼写挑战</div>
-    <div class="round-info">进度 <span id="r3Current">1</span> / 24</div>
+    <div class="round-info">进度 <span id="r3Current">1</span> / 30</div>
   </div>
   <div class="progress-bar"><div class="progress-fill" id="r3Progress"></div></div>
   <div class="spell-card">
@@ -395,39 +395,45 @@
 <script>
 // ==================== DATA ====================
 const ALL_WORDS = [
-  { id: 1, word: 'happen', pos: 'v.', mean: '发生' },
-  { id: 2, word: 'clothes', pos: 'n.', mean: '衣服' },
-  { id: 3, word: 'cloth', pos: 'n.', mean: '布；布料' },
-  { id: 4, word: 'wear', pos: 'v.', mean: '穿；戴' },
-  { id: 5, word: 'buy', pos: 'v.', mean: '买' },
-  { id: 6, word: 'own', pos: 'adj.', mean: '自己的' },
-  { id: 7, word: 'business', pos: 'n.', mean: '生意；商业' },
-  { id: 8, word: 'tower', pos: 'n.', mean: '塔' },
-  { id: 9, word: 'clothing', pos: 'n.', mean: '服装' },
-  { id: 10, word: 'lamp', pos: 'n.', mean: '灯' },
-  { id: 11, word: 'design', pos: 'v.', mean: '设计' },
-  { id: 12, word: 'equipment', pos: 'n.', mean: '设备；器材' },
-  { id: 13, word: 'material', pos: 'n.', mean: '材料；原料' },
-  { id: 14, word: 'sew', pos: 'v.', mean: '缝；缝纫' },
-  { id: 15, word: 'successful', pos: 'adj.', mean: '成功的' },
-  { id: 16, word: 'company', pos: 'n.', mean: '公司' },
-  { id: 17, word: 'plan', pos: 'v.', mean: '计划；打算' },
-  { id: 18, word: 'before', pos: 'prep.', mean: '在……之前' },
-  { id: 19, word: 'tool', pos: 'n.', mean: '工具' },
-  { id: 20, word: 'machine', pos: 'n.', mean: '机器' },
-  { id: 21, word: 'repair', pos: 'v.', mean: '修理；修补' },
-  { id: 22, word: 'needle', pos: 'n.', mean: '针' },
-  { id: 23, word: 'thread', pos: 'n.', mean: '线；细线' },
-  { id: 24, word: 'result', pos: 'n.', mean: '结果；成果' }
+  { id: 1, word: 'furniture', pos: 'n.', mean: '家具' },
+  { id: 2, word: 'have a good knowledge of', pos: 'phrase', mean: '非常了解；掌控' },
+  { id: 3, word: 'future', pos: 'n.', mean: '未来' },
+  { id: 4, word: 'businessperson', pos: 'n.', mean: '商人' },
+  { id: 5, word: 'manager', pos: 'n.', mean: '经理' },
+  { id: 6, word: 'engineer', pos: 'n.', mean: '工程师' },
+  { id: 7, word: 'computer', pos: 'n.', mean: '电脑' },
+  { id: 8, word: 'science', pos: 'n.', mean: '科学' },
+  { id: 9, word: 'hotel', pos: 'n.', mean: '酒店' },
+  { id: 10, word: 'course', pos: 'n.', mean: '课程' },
+  { id: 11, word: 'film', pos: 'n.', mean: '电影' },
+  { id: 12, word: 'star', pos: 'n.', mean: '明星' },
+  { id: 13, word: 'at once', pos: 'phrase', mean: '立刻' },
+  { id: 14, word: 'actor', pos: 'n.', mean: '演员' },
+  { id: 15, word: 'restaurant', pos: 'n.', mean: '餐厅' },
+  { id: 16, word: 'chef', pos: 'n.', mean: '主厨' },
+  { id: 17, word: 'founder', pos: 'n.', mean: '创始人' },
+  { id: 18, word: 'technology', pos: 'n.', mean: '科技' },
+  { id: 19, word: 'follow', pos: 'v.', mean: '关注；跟随' },
+  { id: 20, word: 'another', pos: 'pron.', mean: '另一个' },
+  { id: 21, word: 'post', pos: 'v./n.', mean: '发布；帖子' },
+  { id: 22, word: 'social media', pos: 'phrase', mean: '社交媒体' },
+  { id: 23, word: 'keyboard', pos: 'n.', mean: '键盘' },
+  { id: 24, word: 'instrument', pos: 'n.', mean: '器械；工具' },
+  { id: 25, word: 'similar', pos: 'adj.', mean: '相似的' },
+  { id: 26, word: 'physics', pos: 'n.', mean: '物理学' },
+  { id: 27, word: 'move', pos: 'v.', mean: '移动；运动' },
+  { id: 28, word: 'object', pos: 'n.', mean: '物体' },
+  { id: 29, word: 'energy', pos: 'n.', mean: '能量' },
+  { id: 30, word: 'light', pos: 'n.', mean: '光' }
 ];
 
 const GROUPS = [
-  ALL_WORDS.slice(0, 8),
-  ALL_WORDS.slice(8, 16),
-  ALL_WORDS.slice(16, 24)
+  ALL_WORDS.slice(0, 10),
+  ALL_WORDS.slice(10, 20),
+  ALL_WORDS.slice(20, 30)
 ];
 
-const SAVE_KEY = 'vocab_adventure_progress';
+const SAVE_KEY = 'vocab_adventure_progress_v2';
 
 // ==================== STATE ====================
 let state = {
@@ -540,9 +546,9 @@ function resumeGame() {
     showR1Preview();
   } else if (state.r1Errors.length > 0 && state.r1Group === 3) {
     showR1ErrorReview();
-  } else if (state.r2Remembered.length < 24 || state.r2Forgotten.length > 0) {
+  } else if (state.r2Remembered.length < 30 || state.r2Forgotten.length > 0) {
     startR2();
-  } else if (state.r3Index < 24) {
+  } else if (state.r3Index < 30) {
     showR3Card();
   } else {
     showReport();
@@ -1076,7 +1082,7 @@ document.getElementById('r3Input').addEventListener('keypress', function(e) {
 
 // ==================== REPORT ====================
 function showReport() {
-  const r1Total = 24;
+  const r1Total = 30;
   const r1Correct = r1Total - state.r1TotalErrors;
   state.scores.r1 = Math.round((r1Correct / r1Total) * 100);
 
@@ -1095,9 +1101,9 @@ function showReport() {
 
   const detail = document.getElementById('reportDetail');
   detail.innerHTML = `
-    <div class="detail-row"><span class="detail-label">第一关（匹配词义）</span><span class="detail-value ${state.scores.r1 >= 80 ? 'good' : 'bad'}">${r1Correct}/24 正确，错题 ${state.r1TotalErrors} 个</span></div>
-    <div class="detail-row"><span class="detail-label">第二关（限时反应）</span><span class="detail-value ${state.scores.r2 >= 80 ? 'good' : 'bad'}">${state.r2Remembered.length}/24 记住</span></div>
-    <div class="detail-row"><span class="detail-label">第三关（拼写挑战）</span><span class="detail-value ${state.scores.r3 >= 80 ? 'good' : 'bad'}">${state.r3Correct}/24 正确，3次错误 ${state.r3HardWords.length} 个</span></div>
+    <div class="detail-row"><span class="detail-label">第一关（匹配词义）</span><span class="detail-value ${state.scores.r1 >= 80 ? 'good' : 'bad'}">${r1Correct}/30 正确，错题 ${state.r1TotalErrors} 个</span></div>
+    <div class="detail-row"><span class="detail-label">第二关（限时反应）</span><span class="detail-value ${state.scores.r2 >= 80 ? 'good' : 'bad'}">${state.r2Remembered.length}/30 记住</span></div>
+    <div class="detail-row"><span class="detail-label">第三关（拼写挑战）</span><span class="detail-value ${state.scores.r3 >= 80 ? 'good' : 'bad'}">${state.r3Correct}/30 正确，3次错误 ${state.r3HardWords.length} 个</span></div>
     <div class="detail-row" style="border-top:2px solid var(--gold); margin-top:10px; padding-top:12px;"><span class="detail-label">综合得分</span><span class="detail-value" style="color:var(--accent2); font-size:18px;">${avg}%</span></div>
   `;
 
